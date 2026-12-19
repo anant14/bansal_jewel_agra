@@ -81,6 +81,15 @@ router.post('/rates/update', async (req, res, next) => {
       .map((key) => ({ code: key.replace('rate_', ''), value: req.body[key] }))
       .filter((e) => String(e.value || '').trim() !== '');
 
+    // 22K / 18K left empty follow the 24K rate by purity (the page's script
+    // normally fills them; this covers a browser without it).
+    const r24 = entries.find((e) => e.code === 'GOLD_24K');
+    if (r24 && Number(r24.value) > 0) {
+      for (const [code, fineness] of [['GOLD_22K', 916], ['GOLD_18K', 750]]) {
+        if (!entries.some((e) => e.code === code)) entries.push({ code, value: String(Math.round((Number(r24.value) * fineness) / 999)) });
+      }
+    }
+
     await rateService.saveRates(entries, req.session.adminUserId);
     res.redirect('/admin/rates');
   } catch (err) {

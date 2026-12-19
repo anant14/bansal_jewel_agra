@@ -140,6 +140,7 @@
               </div>
             <% }); %>
           </div>
+          <p class="admin-muted">Enter the 24K rate and 22K / 18K fill in automatically (22K = 24K × 916/999, 18K = 24K × 750/999). You can still type your own 22K or 18K rate.</p>
           <button type="submit" class="btn btn--gold">Update Today's Rates</button>
         </form>
       </div>
@@ -252,5 +253,6 @@
       </div>
     </main>
   </div>
+  <script src="/js/admin-rates.js?v=<%= assetVersion %>"></script>
 </body>
 </html>
