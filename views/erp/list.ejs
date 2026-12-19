@@ -27,7 +27,7 @@
           </select>
         <% }); %>
         <label class="admin-check erp-inline"><input type="checkbox" name="cancelled" value="1" <%= showCancelled ? 'checked' : '' %> /> Show cancelled</label>
-        <button type="submit" class="btn btn--ghost">Filter</button>
+        <button type="submit" class="btn btn--ghost">Search</button>
         <% if (mod.dateField) { %><a class="btn btn--ghost" href="<%= base %>/m/<%= mod.key %>?from=<%= today %>&to=<%= today %>">Today</a><% } %>
       </form>
 
