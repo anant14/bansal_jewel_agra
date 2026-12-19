@@ -13,12 +13,12 @@
       <% if (row && row.cancelled_at) { %><p class="admin-warning">This entry was cancelled on <%= fmt.time(row.cancelled_at) %>: <%= row.cancel_reason %></p><% } %>
 
       <div class="admin-card admin-section">
-        <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row ? row.id : 'new' %>" class="admin-form" autocomplete="off">
+        <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row ? row.id : 'new' %>" class="admin-form erp-dyn-form" autocomplete="off">
           <input type="hidden" name="_csrf" value="<%= csrf %>" />
           <div class="admin-rate-grid">
             <% fields.forEach(function (f) { var v = values[f.name] === null || values[f.name] === undefined ? '' : values[f.name]; %>
-              <div class="admin-form__row <%= f.type === 'textarea' ? 'erp-wide' : '' %>">
-                <label><%= f.label %><%= f.required ? ' *' : '' %><% if (f.hint) { %> <span class="admin-muted">(<%= f.hint %>)</span><% } %></label>
+              <div class="admin-form__row <%= f.type === 'textarea' ? 'erp-wide' : '' %>" data-field="<%= f.name %>"<% if (f.showFor) { %> data-show-for="<%= f.showFor.join(' ') %>"<% } %><% if (f.labels) { %> data-labels="<%= JSON.stringify(f.labels) %>"<% } %>>
+                <label><span class="erp-label" data-default="<%= f.label %>"><%= f.label %></span><%= f.required ? ' *' : '' %><% if (f.hint) { %> <span class="admin-muted">(<%= f.hint %>)</span><% } %></label>
                 <% if (f.type === 'textarea') { %>
                   <textarea name="<%= f.name %>" rows="3"><%= v %></textarea>
                 <% } else if (f.options) { %>
@@ -57,5 +57,6 @@
       <% } %>
     </main>
   </div>
+  <script src="/js/erp-form.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>

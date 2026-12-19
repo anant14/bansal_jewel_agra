@@ -68,3 +68,50 @@ body.erp-light .admin-login-card__error { color: #A1271A; }
 body.erp-light .admin-login-card { background: #FFFFFF; box-shadow: 0 8px 30px rgba(60, 45, 20, 0.10); }
 body.erp-light .erp-code { background: #F3ECDD; color: #1C1914; }
 body.erp-light .brand__crest span { color: #8E6827; }
+
+/* Daily Activity */
+.admin-filters label.erp-inline { display: flex; align-items: center; gap: 6px; }
+.admin-filters label.erp-inline input { flex: none; min-width: 0; }
+.erp-dyn-form [data-field][hidden] { display: none; }
+.erp-margin { margin-top: 6px; font-weight: 600; color: var(--gold); }
+
+/* Approval: delete buttons and printing */
+.erp-danger { color: #A1271A !important; border-color: #E9A398 !important; }
+.erp-print-only { display: none; }
+.admin-table tfoot th { text-align: left; border-top: 2px solid var(--line); }
+.admin-table tfoot th.num { text-align: right; }
+@media print {
+  body, body.erp-light { background: #fff !important; color: #000 !important; }
+  .admin-sidebar, .erp-noprint, .admin-success { display: none !important; }
+  .admin-shell { display: block !important; }
+  .admin-main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .erp-print-only { display: block; }
+  .erp-print-head { margin-bottom: 14px; font-size: 14px; line-height: 1.6; }
+  .erp-print-sign { display: flex; justify-content: space-between; margin-top: 40px; font-size: 13px; }
+  .admin-card, .admin-metric { box-shadow: none !important; border: 1px solid #bbb !important; }
+  .admin-metrics { margin-bottom: 12px; }
+  .admin-table th, .admin-table td { color: #000 !important; padding: 5px 6px !important; font-size: 12px; }
+  .erp-scroll { overflow: visible !important; }
+  @page { margin: 12mm; }
+}
+
+/* Factory orders grouped by item type */
+.erp-group { margin-bottom: 18px; }
+.erp-group__head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 14px 18px 6px; }
+.erp-group__head h3 { margin: 0; }
+.erp-group__head a { margin-left: auto; }
+
+/* Stock: one table, items × checks */
+.erp-matrix th, .erp-matrix td { white-space: nowrap; }
+.erp-matrix td:first-child, .erp-matrix th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.erp-matrix__date { text-align: center !important; border-left: 1px solid var(--line-soft); }
+.erp-matrix__end { border-right: 1px solid var(--line-soft); }
+.erp-matrix td.erp-bad { background: #FDF0EE; color: #A1271A; font-weight: 600; }
+.admin-table td.erp-neg { color: #A1271A; font-weight: 600; }
+.admin-table td.erp-pos { color: #1E6B3A; }
+
+/* Contacts: a filter box under every column */
+.erp-colfilter__row th { padding-top: 0 !important; background: #FAF8F3; }
+.erp-colfilter__row input { width: 100%; min-width: 80px; padding: 5px 7px; font-size: 12px; border: 1px solid rgba(60, 45, 20, 0.28); border-radius: 4px; background: #fff; color: var(--text); }
+.erp-colfilter__count { font-size: 12px; font-weight: 400; color: var(--text-dim); white-space: nowrap; }
+.erp-colfilter tbody tr[hidden] { display: none; }

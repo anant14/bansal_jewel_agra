@@ -9,9 +9,9 @@
   <ul class="admin-nav">
     <% nav.forEach(function (item) { %>
       <% const active = item.href === '/' ? path === '/' : path.indexOf(item.href) === 0; %>
-      <li class="<%= active ? 'is-active' : '' %>"><a href="<%= base + item.href %>"><%= item.label %></a></li>
+      <li class="<%= active ? 'is-active' : '' %>"><a href="<%= base + item.href %>"><%= item.label %><%= item.locked && !stockOpen ? ' 🔒' : '' %></a></li>
     <% }); %>
-    <li><a href="<%= base %>/export.xlsx">Download Excel</a></li>
+    <li><a href="<%= base %>/export.xlsx">Download Excel<%= stockOpen ? '' : ' 🔒' %></a></li>
   </ul>
   <div class="admin-sidebar__footer">
     <div class="admin-sidebar__user">Auto-logout after 15 min idle</div>

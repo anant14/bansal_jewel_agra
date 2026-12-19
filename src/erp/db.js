@@ -249,6 +249,50 @@ const MIGRATIONS = [
       );
     `,
   },
+  {
+    // Metal Ledger becomes Daily Activity: every kind of day-to-day entry,
+    // including purchases made for a client with the rate sold at.
+    id: '002_daily_activity',
+    sql: `
+      ALTER TABLE erp_metal_moves
+        ADD COLUMN activity TEXT,
+        ADD COLUMN client TEXT,
+        ADD COLUMN rate_unit TEXT,
+        ADD COLUMN sale_rate NUMERIC(14,2),
+        ADD COLUMN sale_amount NUMERIC(14,2),
+        ADD COLUMN pay_mode TEXT,
+        ALTER COLUMN direction DROP NOT NULL,
+        ALTER COLUMN metal DROP NOT NULL,
+        ALTER COLUMN metal DROP DEFAULT,
+        ALTER COLUMN weight DROP NOT NULL;
+      UPDATE erp_metal_moves SET activity = CASE WHEN direction = 'in' THEN 'receive' ELSE 'issue' END WHERE activity IS NULL;
+      ALTER TABLE erp_metal_moves ALTER COLUMN activity SET NOT NULL;
+      CREATE INDEX erp_metal_moves_activity_idx ON erp_metal_moves (activity);
+    `,
+  },
+  {
+    // Factory orders are grouped by item type (chain, ring, tops ...).
+    id: '003_order_category',
+    sql: `
+      ALTER TABLE erp_orders ADD COLUMN category TEXT;
+      UPDATE erp_orders SET category = CASE
+        WHEN item ILIKE '%ms pend%' THEN 'MS Pendal'
+        WHEN item ILIKE '%chain%' THEN 'Chain'
+        WHEN item ILIKE '%ring%' THEN 'Ring'
+        WHEN item ILIKE '%tops%' THEN 'Tops'
+        WHEN item ILIKE '%jhumk%' THEN 'Jhumki'
+        WHEN item ILIKE '%pend%' THEN 'Pendal'
+        WHEN item ILIKE '%set%' THEN 'Set'
+        ELSE 'Other' END
+      WHERE order_kind = 'vendor';
+    `,
+  },
+  {
+    // Repairs: track whether each entry is also made in the main software.
+    // (Return date / weight columns stay in the table but are no longer used.)
+    id: '004_repair_in_main',
+    sql: `ALTER TABLE erp_repairs ADD COLUMN in_main TEXT NOT NULL DEFAULT 'no';`,
+  },
 ];
 
 async function migrate() {

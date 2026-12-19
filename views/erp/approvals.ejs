@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="erp-light">
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header admin-header--row">
+        <div>
+          <h1>Approval (Salesmen)</h1>
+          <p class="admin-header__sub">Click a name to see the pieces given to that person, print the list, or delete entries.</p>
+        </div>
+        <a class="btn btn--gold" href="<%= base %>/m/approvals/new">+ Add approval</a>
+      </div>
+      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
+
+      <div class="admin-card admin-card--flush">
+        <% if (!people.length) { %>
+          <div class="admin-empty"><h2>No approval entries</h2><p>Add the first one with the button above.</p></div>
+        <% } else { %>
+          <table class="admin-table">
+            <thead><tr><th>Name</th><th class="num">Entries</th><th class="num">Out now (entries)</th><th class="num">Out now (pieces)</th><th class="num">Out now (weight g)</th></tr></thead>
+            <tbody>
+              <% people.forEach(function (p) { %>
+                <tr>
+                  <td><a class="admin-table__link" href="<%= base %>/approvals/p/<%= p.id %>"><strong><%= partyLabel(p) %></strong></a></td>
+                  <td class="num"><%= p.entries %></td>
+                  <td class="num"><%= p.out_entries %></td>
+                  <td class="num"><%= fmt.int(p.out_pieces) %></td>
+                  <td class="num"><%= fmt.weight(p.out_weight) %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+
+      <% if (people.length) { %>
+        <div class="admin-card admin-section">
+          <h3>Delete every approval entry</h3>
+          <p class="admin-muted">This permanently removes all approval entries for all salesmen. A copy is kept in the Change Log.</p>
+          <form method="post" action="<%= base %>/approvals/delete-all" data-confirm="Delete ALL approval entries for every salesman? This cannot be undone.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <button type="submit" class="btn btn--ghost erp-danger">Delete all entries</button>
+          </form>
+        </div>
+      <% } %>
+    </main>
+  </div>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
+</body>
+</html>

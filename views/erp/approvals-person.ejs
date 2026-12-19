@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="erp-light">
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="erp-print-only erp-print-head">
+        <strong>Bansal Jewellers, Agra</strong> — Approval list
+        <div>Salesman: <strong><%= partyLabel(person) %></strong><%= person.phone ? ' · ' + person.phone : '' %></div>
+        <div>Printed: <%= printedAt %></div>
+      </div>
+
+      <div class="admin-header admin-header--row erp-noprint">
+        <div>
+          <p class="admin-breadcrumb"><a href="<%= base %>/approvals">Approval</a> /</p>
+          <h1><%= partyLabel(person) %></h1>
+          <p class="admin-header__sub"><%= rows.length %> entr<%= rows.length === 1 ? 'y' : 'ies' %><%= person.phone ? ' · ' + person.phone : '' %></p>
+        </div>
+        <div class="erp-actions">
+          <a class="btn btn--gold" href="<%= base %>/m/approvals/new?salesman_id=<%= person.id %>">+ Add for <%= person.name %></a>
+          <% if (rows.length) { %><button type="button" class="btn btn--ghost" data-print>Print</button><% } %>
+        </div>
+      </div>
+      <% if (notice) { %><p class="admin-success erp-noprint"><%= notice %></p><% } %>
+
+      <div class="admin-metrics">
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.int(totals.outPieces) %></span><span class="admin-metric__l">Pieces out now</span></div>
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.weight(totals.outWeight) %> g</span><span class="admin-metric__l">Weight out now</span></div>
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.int(totals.pieces) %></span><span class="admin-metric__l">All pieces listed</span></div>
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.weight(totals.weight) %> g</span><span class="admin-metric__l">All weight listed</span></div>
+      </div>
+
+      <div class="admin-card admin-card--flush erp-scroll">
+        <% if (!rows.length) { %>
+          <div class="admin-empty"><h2>No entries for <%= person.name %></h2></div>
+        <% } else { %>
+          <table class="admin-table erp-print-table">
+            <thead><tr><th>#</th><th>Date given</th><th>Item</th><th class="num">Pieces</th><th class="num">Weight (g)</th><th class="num">Rate</th><th>Status</th><th>Return date</th><th class="num">Returned wt (g)</th><th>Note</th><th class="erp-noprint"></th></tr></thead>
+            <tbody>
+              <% rows.forEach(function (r, i) { %>
+                <tr>
+                  <td><%= i + 1 %></td>
+                  <td><%= fmt.date(r.issue_date) %></td>
+                  <td><%= r.item %></td>
+                  <td class="num"><%= fmt.int(r.quantity) %></td>
+                  <td class="num"><%= fmt.weight(r.weight) %></td>
+                  <td class="num"><%= r.rate === null ? '' : fmt.int(r.rate) %></td>
+                  <td><%= r.status === 'out' ? 'Out' : 'Returned' %></td>
+                  <td><%= fmt.date(r.return_date) %></td>
+                  <td class="num"><%= fmt.weight(r.returned_weight) %></td>
+                  <td class="erp-details"><%= r.note || '' %></td>
+                  <td class="erp-row-actions erp-noprint">
+                    <a class="admin-table__link" href="<%= base %>/m/approvals/<%= r.id %>">Edit</a>
+                    <form method="post" action="<%= base %>/approvals/<%= r.id %>/delete" data-confirm="Delete this entry (<%= r.item %>)?">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+                      <button class="admin-linkbtn admin-linkbtn--danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+            <tfoot><tr><th colspan="3">Total</th><th class="num"><%= fmt.int(totals.pieces) %></th><th class="num"><%= fmt.weight(totals.weight) %></th><th colspan="6"></th></tr></tfoot>
+          </table>
+        <% } %>
+      </div>
+
+      <% if (rows.length) { %>
+        <div class="erp-print-only erp-print-sign">
+          <div>Received by (salesman): ____________________</div>
+          <div>Given by: ____________________</div>
+        </div>
+        <div class="admin-card admin-section erp-noprint" style="margin-top:20px;">
+          <h3>Delete all entries for <%= person.name %></h3>
+          <p class="admin-muted">Permanently removes all <%= rows.length %> entries for this person. A copy is kept in the Change Log.</p>
+          <form method="post" action="<%= base %>/approvals/p/<%= person.id %>/delete-all" data-confirm="Delete all <%= rows.length %> entries for <%= person.name %>? This cannot be undone.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <button type="submit" class="btn btn--ghost erp-danger">Delete all <%= rows.length %> entries</button>
+          </form>
+        </div>
+      <% } %>
+    </main>
+  </div>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
+</body>
+</html>

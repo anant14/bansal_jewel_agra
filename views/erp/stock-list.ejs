@@ -5,37 +5,63 @@
   <div class="admin-shell">
     <%- include('_sidebar') %>
     <main class="admin-main">
-      <div class="admin-header admin-header--row">
+      <div class="admin-header admin-header--row erp-noprint">
         <div>
-          <h1>Stock Checks</h1>
-          <p class="admin-header__sub">Each check records the counted pieces and weight of every item, and whether it matched. Opening a check shows the difference from the one before.</p>
+          <h1>Stock</h1>
+          <p class="admin-header__sub">Every item and its count in the latest checks, newest first. Red = not matched. Locks again after 10 minutes.</p>
         </div>
-        <a class="btn btn--gold" href="<%= base %>/stock/new">+ New stock check</a>
+        <div class="erp-actions">
+          <a class="btn btn--gold" href="<%= base %>/stock/new">+ New stock check</a>
+          <% if (shown.length) { %><button type="button" class="btn btn--ghost" data-print>Print</button><% } %>
+          <form method="post" action="<%= base %>/stock-lock" class="erp-inline"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button type="submit" class="btn btn--ghost">Lock now</button></form>
+        </div>
       </div>
-      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
-      <div class="admin-card admin-card--flush">
-        <% if (!checks.length) { %>
-          <div class="admin-empty"><h2>No stock checks yet</h2><p>Add your items under <a class="admin-table__link" href="<%= base %>/m/items">Stock Items</a>, then start a check.</p></div>
-        <% } else { %>
-          <table class="admin-table">
-            <thead><tr><th>Date</th><th class="num">Items</th><th class="num">Pieces</th><th class="num">Weight (g)</th><th>Matched</th><th>Note</th><th></th></tr></thead>
+      <% if (notice) { %><p class="admin-success erp-noprint"><%= notice %></p><% } %>
+
+      <% if (!shown.length) { %>
+        <div class="admin-card"><div class="admin-empty"><h2>No stock checks yet</h2><p>Start a check with the button above; add your items there.</p></div></div>
+      <% } else { %>
+        <div class="admin-card admin-card--flush erp-scroll">
+          <table class="admin-table erp-matrix">
+            <thead>
+              <tr>
+                <th rowspan="2">Item</th>
+                <% shown.forEach(function (c) { %>
+                  <th colspan="2" class="erp-matrix__date">
+                    <a class="admin-table__link" href="<%= base %>/stock/<%= c.id %>"><%= fmt.date(c.check_date) %></a>
+                    <% if (c.mismatches) { %><span class="admin-badge admin-badge--danger"><%= c.mismatches %> ✗</span><% } %>
+                  </th>
+                <% }); %>
+              </tr>
+              <tr><% shown.forEach(function () { %><th class="num">Pcs</th><th class="num erp-matrix__end">Wt (g)</th><% }); %></tr>
+            </thead>
             <tbody>
-              <% checks.forEach(function (c) { %>
+              <% items.forEach(function (it) { %>
                 <tr>
-                  <td><%= fmt.date(c.check_date) %></td>
-                  <td class="num"><%= c.lines %></td>
-                  <td class="num"><%= fmt.int(c.pieces) %></td>
-                  <td class="num"><%= fmt.weight(c.weight) %></td>
-                  <td><% if (c.mismatches) { %><span class="admin-badge admin-badge--danger"><%= c.mismatches %> not matched</span><% } else { %><span class="admin-badge admin-badge--ok">OK</span><% } %></td>
-                  <td class="admin-muted"><%= c.note || '' %></td>
-                  <td><a class="admin-table__link" href="<%= base %>/stock/<%= c.id %>">Open</a></td>
+                  <td><%= it.name %><% if (it.purity) { %> <span class="admin-muted">(<%= it.purity %>)</span><% } %></td>
+                  <% shown.forEach(function (c) { var l = cell[it.id + ':' + c.id]; var bad = l && l.matched === false; %>
+                    <td class="num <%= bad ? 'erp-bad' : '' %>"><%= l ? fmt.int(l.quantity) : '' %></td>
+                    <td class="num erp-matrix__end <%= bad ? 'erp-bad' : '' %>"><%= l ? fmt.weight(l.weight) : '' %></td>
+                  <% }); %>
                 </tr>
               <% }); %>
             </tbody>
+            <tfoot>
+              <tr>
+                <th>Total</th>
+                <% shown.forEach(function (c) { %><th class="num"><%= fmt.int(c.pieces) %></th><th class="num erp-matrix__end"><%= fmt.weight(c.weight) %></th><% }); %>
+              </tr>
+            </tfoot>
           </table>
-        <% } %>
-      </div>
+        </div>
+        <p class="admin-muted erp-small erp-noprint">
+          Showing <%= shown.length %> of <%= checks.length %> checks.
+          <% if (checks.length > shown.length) { %><a class="admin-table__link" href="<%= base %>/stock?n=<%= Math.min(checks.length, 24) %>">Show more</a><% } %>
+          Click a date to open or edit that check.
+        </p>
+      <% } %>
     </main>
   </div>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>

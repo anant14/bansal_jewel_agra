@@ -12,7 +12,7 @@
         </div>
         <div class="erp-actions">
           <% if (tallyUrl) { %><a class="btn btn--ghost" href="<%= tallyUrl %>" target="_blank" rel="noopener noreferrer">Open Tally</a><% } %>
-          <a class="btn btn--gold" href="<%= base %>/m/ledger/new">+ Metal entry</a>
+          <a class="btn btn--gold" href="<%= base %>/m/daily/new">+ Daily entry</a>
         </div>
       </div>
 
@@ -21,21 +21,30 @@
         <div class="admin-metric"><span class="admin-metric__n"><%= fmt.weight(sumW(approvalsOut)) %> g</span><span class="admin-metric__l">Out on approval</span></div>
         <div class="admin-metric"><span class="admin-metric__n"><%= fmt.weight(sumW(repairsOut)) %> g</span><span class="admin-metric__l">With karigars (repair)</span></div>
         <div class="admin-metric"><span class="admin-metric__n"><%= ordersPending.n %></span><span class="admin-metric__l">Pending orders</span></div>
-        <div class="admin-metric"><span class="admin-metric__n"><%= box ? fmt.weight(box.total) + ' g' : '—' %></span><span class="admin-metric__l">Box total<%= box ? ' (' + fmt.date(box.date) + ')' : '' %></span></div>
+      </div>
+
+      <div class="admin-card admin-section">
+        <div class="admin-section__head"><h3>Today — <%= fmt.date(today) %></h3><a class="admin-table__link" href="<%= base %>/m/daily?from=<%= today %>&to=<%= today %>">Open</a></div>
+        <% if (!todayRows.length) { %><p class="admin-muted">No entries yet today. <a class="admin-table__link" href="<%= base %>/m/daily/new">Add one</a></p><% } else { %>
+          <div class="erp-scroll"><table class="admin-table">
+            <thead><tr><% todayCols.forEach(function (c) { %><th class="<%= c.numeric ? 'num' : '' %>"><%= c.label %></th><% }); %></tr></thead>
+            <tbody><% todayRows.forEach(function (r, i) { %><tr><% todayCols.forEach(function (c) { %><td class="<%= c.numeric ? 'num' : '' %>"><%= c.cell(r, i, todayRows) %></td><% }); %></tr><% }); %></tbody>
+          </table></div>
+        <% } %>
       </div>
 
       <div class="erp-grid">
         <div class="admin-card admin-section">
-          <div class="admin-section__head"><h3>Out with salesmen</h3><a class="admin-table__link" href="<%= base %>/m/approvals?status=out">View</a></div>
+          <div class="admin-section__head"><h3>Out with salesmen</h3><a class="admin-table__link" href="<%= base %>/approvals">View</a></div>
           <% if (!approvalsOut.length) { %><p class="admin-muted">Nothing out on approval.</p><% } else { %>
             <table class="admin-table"><thead><tr><th>Salesman</th><th class="num">Pieces</th><th class="num">Weight (g)</th></tr></thead><tbody>
-              <% approvalsOut.forEach(function (r) { %><tr><td><%= r.name %></td><td class="num"><%= r.pieces %></td><td class="num"><%= fmt.weight(r.weight) %></td></tr><% }); %>
+              <% approvalsOut.forEach(function (r) { %><tr><td><a class="admin-table__link" href="<%= base %>/approvals/p/<%= r.id %>"><%= r.name %></a></td><td class="num"><%= r.pieces %></td><td class="num"><%= fmt.weight(r.weight) %></td></tr><% }); %>
             </tbody></table>
           <% } %>
         </div>
 
         <div class="admin-card admin-section">
-          <div class="admin-section__head"><h3>Metal balances</h3><a class="admin-table__link" href="<%= base %>/m/ledger">Ledger</a></div>
+          <div class="admin-section__head"><h3>Metal balances</h3><a class="admin-table__link" href="<%= base %>/m/daily">Daily Activity</a></div>
           <% if (!balances.length) { %><p class="admin-muted">No open balances.</p><% } else { %>
             <table class="admin-table"><thead><tr><th>Person</th><th class="num">Gold (g)</th><th class="num">Silver (g)</th></tr></thead><tbody>
               <% balances.forEach(function (b) { %><tr><td><%= b.name %></td><td class="num"><%= fmt.signedWeight(b.gold) %></td><td class="num"><%= fmt.signedWeight(b.silver) %></td></tr><% }); %>
@@ -45,13 +54,9 @@
         </div>
 
         <div class="admin-card admin-section">
-          <div class="admin-section__head"><h3>Stock</h3><a class="admin-table__link" href="<%= base %>/stock">Checks</a></div>
-          <% if (lastCheck) { %>
-            <p>Last check: <strong><%= fmt.date(lastCheck.check_date) %></strong> — <%= lastCheck.lines %> items, <%= fmt.weight(lastCheck.weight) %> g
-              <% if (lastCheck.mismatches) { %><span class="admin-badge admin-badge--danger"><%= lastCheck.mismatches %> not matched</span><% } else { %><span class="admin-badge admin-badge--ok">all matched</span><% } %></p>
-          <% } else { %><p class="admin-muted">No stock checks yet.</p><% } %>
-          <% if (box) { %><p>Boxes on <%= fmt.date(box.date) %>: <strong><%= fmt.weight(box.total) %> g</strong><% if (box.diff !== null) { %> (<%= fmt.signedWeight(box.diff) %> g vs previous)<% } %></p><% } %>
-          <a class="btn btn--ghost btn--small" href="<%= base %>/stock/new">New stock check</a>
+          <div class="admin-section__head"><h3>Stock 🔒</h3></div>
+          <p class="admin-muted">Stock figures are kept off this page. Opening them needs your authenticator code.</p>
+          <a class="btn btn--ghost btn--small" href="<%= base %>/stock">Open stock</a>
         </div>
 
         <div class="admin-card admin-section">

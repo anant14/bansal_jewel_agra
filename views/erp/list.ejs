@@ -16,6 +16,10 @@
 
       <form class="admin-filters" method="get" action="<%= base %>/m/<%= mod.key %>">
         <input type="text" name="q" value="<%= q %>" placeholder="Search" />
+        <% if (mod.dateField) { %>
+          <label class="erp-inline erp-small">From <input type="date" name="from" value="<%= range.from %>" /></label>
+          <label class="erp-inline erp-small">To <input type="date" name="to" value="<%= range.to %>" /></label>
+        <% } %>
         <% filters.forEach(function (f) { %>
           <select name="<%= f.name %>">
             <option value="">All — <%= f.label %></option>
@@ -24,6 +28,7 @@
         <% }); %>
         <label class="admin-check erp-inline"><input type="checkbox" name="cancelled" value="1" <%= showCancelled ? 'checked' : '' %> /> Show cancelled</label>
         <button type="submit" class="btn btn--ghost">Filter</button>
+        <% if (mod.dateField) { %><a class="btn btn--ghost" href="<%= base %>/m/<%= mod.key %>?from=<%= today %>&to=<%= today %>">Today</a><% } %>
       </form>
 
       <% if (totals.length) { %>
@@ -34,23 +39,57 @@
 
       <% if (balances && balances.length) { %>
         <div class="admin-card admin-section">
-          <h3>Balance per person <span class="admin-muted erp-small">(OUT − IN, fine weight where purity is known)</span></h3>
+          <h3>Metal with each karigar / person <span class="admin-muted erp-small">(issued − received, fine weight where purity is known; positive = metal is with them)</span></h3>
           <table class="admin-table"><thead><tr><th>Person</th><th class="num">Gold (g)</th><th class="num">Silver (g)</th></tr></thead><tbody>
-            <% balances.forEach(function (b) { %><tr><td><a class="admin-table__link" href="<%= base %>/m/ledger?party_id=<%= b.id %>"><%= b.name %></a></td><td class="num"><%= fmt.signedWeight(b.gold) %></td><td class="num"><%= fmt.signedWeight(b.silver) %></td></tr><% }); %>
+            <% balances.forEach(function (b) { %><tr><td><a class="admin-table__link" href="<%= base %>/m/daily?party_id=<%= b.id %>"><%= b.name %></a></td><td class="num"><%= fmt.signedWeight(b.gold) %></td><td class="num"><%= fmt.signedWeight(b.silver) %></td></tr><% }); %>
           </tbody></table>
         </div>
       <% } %>
 
+      <% if (groups && rows.length) { %>
+        <% groups.forEach(function (g) { %>
+          <div class="admin-card admin-card--flush erp-scroll erp-group">
+            <div class="erp-group__head">
+              <h3><%= g.name %></h3>
+              <span class="admin-muted"><%= g.rows.length %> item<%= g.rows.length === 1 ? '' : 's' %><% if (g.totals) { %> · <%= fmt.int(g.totals.quantity) %> pcs · <%= fmt.weight(g.totals.weight) %> g<% } %></span>
+              <a class="admin-table__link" href="<%= base %>/m/<%= mod.key %>/new?<%= mod.groupBy %>=<%= encodeURIComponent(g.name) %>">+ Add <%= g.name %></a>
+            </div>
+            <table class="admin-table">
+              <thead><tr><% columns.forEach(function (c) { %><th class="<%= c.numeric ? 'num' : '' %>"><%= c.label %></th><% }); %><th></th></tr></thead>
+              <tbody>
+                <% g.rows.forEach(function (r, i) { %>
+                  <tr class="<%= r.cancelled_at ? 'erp-cancelled' : '' %>">
+                    <% columns.forEach(function (c) { %><td class="<%= c.numeric ? 'num' : '' %> <%= c.cls ? c.cls(r, i, g.rows) : '' %>"><%= c.cell(r, i, g.rows) %></td><% }); %>
+                    <td class="erp-row-actions">
+                      <% if (r.cancelled_at) { %>
+                        <span class="admin-muted" title="<%= r.cancel_reason %>">cancelled</span>
+                        <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="admin-linkbtn" type="submit">Restore</button></form>
+                      <% } else { %>
+                        <a class="admin-table__link" href="<%= base %>/m/<%= mod.key %>/<%= r.id %>">Edit</a>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% }); %>
+      <% } else { %>
       <div class="admin-card admin-card--flush erp-scroll">
         <% if (!rows.length) { %>
           <div class="admin-empty"><h2>Nothing here yet</h2><p>Add the first <%= mod.singular %> with the button above.</p></div>
         <% } else { %>
-          <table class="admin-table">
-            <thead><tr><% columns.forEach(function (c) { %><th class="<%= c.numeric ? 'num' : '' %>"><%= c.label %></th><% }); %><th></th></tr></thead>
+          <table class="admin-table<%= mod.columnFilters ? ' erp-colfilter' : '' %>">
+            <thead>
+              <tr><% columns.forEach(function (c) { %><th class="<%= c.numeric ? 'num' : '' %>"><%= c.label %></th><% }); %><th></th></tr>
+              <% if (mod.columnFilters) { %>
+                <tr class="erp-colfilter__row"><% columns.forEach(function (c, ci) { %><th><input type="search" data-col="<%= ci %>" placeholder="Filter <%= c.label.toLowerCase() %>" aria-label="Filter <%= c.label %>" /></th><% }); %><th class="erp-colfilter__count"></th></tr>
+              <% } %>
+            </thead>
             <tbody>
               <% rows.forEach(function (r, i) { %>
                 <tr class="<%= r.cancelled_at ? 'erp-cancelled' : '' %>">
-                  <% columns.forEach(function (c) { %><td class="<%= c.numeric ? 'num' : '' %>"><%= c.cell(r, i, rows) %></td><% }); %>
+                  <% columns.forEach(function (c) { %><td class="<%= c.numeric ? 'num' : '' %> <%= c.cls ? c.cls(r, i, rows) : '' %>"><%= c.cell(r, i, rows) %></td><% }); %>
                   <td class="erp-row-actions">
                     <% if (r.cancelled_at) { %>
                       <span class="admin-muted" title="<%= r.cancel_reason %>">cancelled</span>
@@ -65,7 +104,9 @@
           </table>
         <% } %>
       </div>
+      <% } %>
     </main>
   </div>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>

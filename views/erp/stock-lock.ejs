@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="erp-light">
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-card admin-section erp-setup">
+        <h1>🔒 Stock is locked</h1>
+        <p class="admin-muted">Stock, box weights, the item list and the Excel download need the code from your authenticator app again. They lock again after 10 minutes.</p>
+        <% if (error) { %><p class="admin-login-card__error"><%= error %></p><% } %>
+        <form method="post" action="<%= base %>/stock-unlock" class="admin-form" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <input type="hidden" name="back" value="<%= back %>" />
+          <div class="admin-form__row">
+            <label>6-digit code</label>
+            <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autofocus required />
+          </div>
+          <button type="submit" class="btn btn--gold">Unlock</button>
+        </form>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

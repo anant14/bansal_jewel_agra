@@ -55,6 +55,7 @@ router.use((req, res, next) => {
   res.locals.fmt = FMT;
   res.locals.nav = NAV;
   res.locals.path = req.path;
+  res.locals.stockOpen = false;
   if (req.method === 'POST' && !sec.safeEqual(req.body && req.body._csrf, req.session.csrf)) {
     return res.status(403).send('Form expired — go back, refresh the page and try again.');
   }
@@ -97,18 +98,17 @@ const FMT = {
 
 const NAV = [
   { href: '/', label: 'Dashboard' },
-  { href: '/m/ledger', label: 'Metal Ledger' },
-  { href: '/m/approvals', label: 'Approval (Salesmen)' },
-  { href: '/m/orders', label: 'Orders' },
+  { href: '/m/daily', label: 'Daily Activity' },
+  { href: '/approvals', label: 'Approval (Salesmen)' },
+  { href: '/m/client_orders', label: 'Client Orders' },
+  { href: '/m/factory_orders', label: 'Factory Orders' },
   { href: '/m/repairs', label: 'Repairs' },
-  { href: '/stock', label: 'Stock Checks' },
-  { href: '/m/boxes', label: 'Box Weights' },
-  { href: '/m/payal', label: 'Payal Sales' },
+  { href: '/stock', label: 'Stock', locked: true },
+  { href: '/m/boxes', label: 'Box Weights', locked: true },
   { href: '/m/rent', label: 'Rent Received' },
   { href: '/m/rates', label: 'Vendor Rates' },
   { href: '/m/parties', label: 'Contacts' },
-  { href: '/m/items', label: 'Stock Items' },
-  { href: '/activity', label: 'Activity Log' },
+  { href: '/activity', label: 'Change Log' },
   { href: '/settings', label: 'Settings' },
 ];
 
@@ -243,6 +243,55 @@ router.post('/setup/confirm', authLimiter, async (req, res, next) => {
 
 router.use(requireAuth);
 
+/* ─────────── stock lock: a fresh authenticator code to open ─────────── */
+
+// Stock checks, box weights, the item list and the Excel download show the
+// full stock, so they need the authenticator code again (even when logged
+// in) and lock themselves after 10 minutes.
+const STOCK_UNLOCK_MS = 10 * 60 * 1000;
+const STOCK_PATHS = /^\/(stock|m\/boxes|m\/items|export\.xlsx)(\/|$|\?)/;
+
+function stockUnlocked(req) {
+  return Date.now() - (req.session.stockUnlockedAt || 0) < STOCK_UNLOCK_MS;
+}
+
+router.post('/stock-unlock', authLimiter, async (req, res, next) => {
+  try {
+    const back = String(req.body.back || '/stock');
+    const target = STOCK_PATHS.test(back) ? back : '/stock';
+    const auth = await authRow();
+    const counter = sec.verifyTotp(sec.decrypt(auth.totp_secret_enc), req.body.code);
+    // The same code used to log in a moment ago is accepted; older ones are not.
+    if (counter === null || counter < Number(auth.totp_last_counter)) {
+      await sec.audit(req, 'stock_unlock_failed');
+      return res.status(401).render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: target, error: 'That code did not match. Use the newest code from the app.' });
+    }
+    await db.query('UPDATE erp_auth SET totp_last_counter = GREATEST(totp_last_counter, $1) WHERE id = 1', [counter]);
+    req.session.stockUnlockedAt = Date.now();
+    await sec.audit(req, 'stock_unlocked');
+    // Save before redirecting so the next page already sees the unlock.
+    req.session.save((err) => (err ? next(err) : res.redirect(req.baseUrl + target)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/stock-lock', (req, res) => {
+  req.session.stockUnlockedAt = 0;
+  res.redirect(`${req.baseUrl}/`);
+});
+
+router.use((req, res, next) => {
+  if (!STOCK_PATHS.test(req.path) || stockUnlocked(req)) return next();
+  if (req.method !== 'GET') return res.redirect(`${req.baseUrl}/stock`);
+  res.render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: req.originalUrl.slice(req.baseUrl.length), error: null });
+});
+
+router.use((req, res, next) => {
+  res.locals.stockOpen = stockUnlocked(req);
+  next();
+});
+
 async function partiesMap() {
   const rows = await db.many('SELECT id, kind, name, firm, cancelled_at FROM erp_parties ORDER BY name');
   return { rows, byId: Object.fromEntries(rows.map((p) => [String(p.id), p])) };
@@ -255,48 +304,44 @@ function partyLabel(p) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const [approvalsOut, repairsOut, ordersPending, lastCheck, boxes, lastRent, recent, balances, tally] = await Promise.all([
-      db.many(`SELECT p.name, COUNT(*)::int AS n, COALESCE(SUM(a.quantity),0)::int AS pieces, COALESCE(SUM(a.weight),0) AS weight
+    const [approvalsOut, repairsOut, ordersPending, lastRent, recent, balances, tally, todayRows, parties] = await Promise.all([
+      db.many(`SELECT p.id, p.name, COUNT(*)::int AS n, COALESCE(SUM(a.quantity),0)::int AS pieces, COALESCE(SUM(a.weight),0) AS weight
                FROM erp_approvals a JOIN erp_parties p ON p.id = a.salesman_id
-               WHERE a.status = 'out' AND a.cancelled_at IS NULL GROUP BY p.name ORDER BY p.name`),
+               WHERE a.status = 'out' AND a.cancelled_at IS NULL GROUP BY p.id, p.name ORDER BY p.name`),
       db.many(`SELECT p.name, COUNT(*)::int AS n, COALESCE(SUM(r.weight),0) AS weight
                FROM erp_repairs r JOIN erp_parties p ON p.id = r.karigar_id
                WHERE r.status = 'out' AND r.cancelled_at IS NULL GROUP BY p.name ORDER BY p.name`),
       db.one(`SELECT COUNT(*)::int AS n FROM erp_orders WHERE status = 'pending' AND cancelled_at IS NULL`),
-      db.one(`SELECT c.id, c.check_date,
-                COUNT(l.id)::int AS lines,
-                COUNT(*) FILTER (WHERE l.matched = false)::int AS mismatches,
-                COALESCE(SUM(l.weight),0) AS weight
-              FROM erp_stock_checks c LEFT JOIN erp_stock_check_lines l ON l.check_id = c.id
-              WHERE c.cancelled_at IS NULL GROUP BY c.id ORDER BY c.check_date DESC, c.id DESC LIMIT 1`),
-      db.many(`SELECT * FROM erp_box_checks WHERE cancelled_at IS NULL ORDER BY check_date DESC, id DESC LIMIT 2`),
       db.one(`SELECT r.received_date, r.period_upto, r.amount, p.name FROM erp_rent r JOIN erp_parties p ON p.id = r.tenant_id
               WHERE r.cancelled_at IS NULL ORDER BY r.received_date DESC LIMIT 1`),
       db.many(`SELECT * FROM erp_audit ORDER BY at DESC LIMIT 8`),
       ledgerBalances(),
       db.one(`SELECT value FROM erp_settings WHERE key = 'tally_url'`),
+      db.many(`SELECT * FROM erp_metal_moves WHERE move_date = $1 AND cancelled_at IS NULL ORDER BY id`, [todayIST()]),
+      partiesMap(),
     ]);
-    const boxTotal = (b) => (b ? ['box1', 'box2', 'box3', 'box4'].reduce((a, k) => a + (num(b[k]) || 0), 0) : null);
+    const daily = byKey.daily;
+    const todayCols = buildColumns({ ...daily, columns: ['activity', 'party_id', 'client', 'item', 'weight', 'amount'] }, parties);
     res.render('erp/dashboard', {
       page: { title: 'Dashboard — ERP' },
-      approvalsOut, repairsOut, ordersPending, lastCheck, lastRent, recent,
+      approvalsOut, repairsOut, ordersPending, lastRent, recent,
       balances: balances.filter((b) => Math.abs(b.gold) > 0.0005 || Math.abs(b.silver) > 0.0005),
-      box: boxes[0] ? { date: boxes[0].check_date, total: boxTotal(boxes[0]), diff: boxes[1] ? boxTotal(boxes[0]) - boxTotal(boxes[1]) : null, box5: boxes[0].box5 } : null,
       tallyUrl: tally && tally.value,
+      todayRows, todayCols, today: todayIST(),
     });
   } catch (err) {
     next(err);
   }
 });
 
-// Net metal per person: OUT adds, IN subtracts (fine weight when purity is
+// Net metal per person from Daily Activity: issued adds, received subtracts (fine weight when purity is
 // known, otherwise gross weight).
 async function ledgerBalances() {
   const rows = await db.many(`
     SELECT p.id, p.name, p.kind, m.metal,
       SUM(CASE WHEN m.direction = 'out' THEN 1 ELSE -1 END * COALESCE(m.weight * m.purity / 100, m.weight)) AS net
     FROM erp_metal_moves m JOIN erp_parties p ON p.id = m.party_id
-    WHERE m.cancelled_at IS NULL
+    WHERE m.cancelled_at IS NULL AND m.direction IN ('out', 'in') AND m.weight IS NOT NULL
     GROUP BY p.id, p.name, p.kind, m.metal`);
   const out = {};
   rows.forEach((r) => {
@@ -336,9 +381,106 @@ function buildColumns(mod, parties) {
       const field = mod.fields.find((f) => f.name === c);
       return { label: field.label, cell: (r) => displayValue(mod, field, r[c], parties), numeric: ['number', 'int'].includes(field.type) };
     }
+    if (c.text) return { label: c.label, cell: c.text, numeric: c.numeric !== false };
+    if (c.diff) return { label: c.label, cell: (r, i, rows) => FMT.signedWeight(c.value(r, i, rows)), cls: (r, i, rows) => { const v = c.value(r, i, rows); return v < -0.0005 ? 'erp-neg' : v > 0.0005 ? 'erp-pos' : ''; }, numeric: true };
     return { label: c.label, cell: (r, i, rows) => FMT[c.format || 'weight'](c.value(r, i, rows)), numeric: true };
   });
 }
+
+/* ───────────────────── approvals (per salesman) ───────────────────── */
+
+// The approval list is grouped by salesman: names first, then one person's
+// pieces, with print and delete. Add/edit still use the generic form.
+router.get('/m/approvals', (req, res) => {
+  const pid = /^\d+$/.test(String(req.query.salesman_id || '')) ? `/p/${req.query.salesman_id}` : '';
+  res.redirect(`${req.baseUrl}/approvals${pid}${req.query.saved ? '?saved=1' : ''}`);
+});
+
+router.get('/approvals', async (req, res, next) => {
+  try {
+    const people = await db.many(`
+      SELECT p.id, p.name, p.firm, COUNT(a.id)::int AS entries,
+        COUNT(a.id) FILTER (WHERE a.status = 'out')::int AS out_entries,
+        COALESCE(SUM(a.quantity) FILTER (WHERE a.status = 'out'), 0)::int AS out_pieces,
+        COALESCE(SUM(a.weight) FILTER (WHERE a.status = 'out'), 0) AS out_weight
+      FROM erp_parties p JOIN erp_approvals a ON a.salesman_id = p.id AND a.cancelled_at IS NULL
+      GROUP BY p.id ORDER BY p.name`);
+    const salesmen = await db.many(`SELECT id, name, firm FROM erp_parties WHERE kind = 'salesman' AND cancelled_at IS NULL ORDER BY name`);
+    res.render('erp/approvals', { page: { title: 'Approval — ERP' }, people, salesmen, partyLabel, notice: noticeFrom(req) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+async function approvalsFor(partyId) {
+  const person = await db.one('SELECT * FROM erp_parties WHERE id = $1', [partyId]);
+  if (!person) return null;
+  const rows = await db.many(`SELECT * FROM erp_approvals WHERE salesman_id = $1 AND cancelled_at IS NULL
+    ORDER BY CASE WHEN status = 'out' THEN 0 ELSE 1 END, issue_date DESC, id DESC`, [partyId]);
+  const out = rows.filter((r) => r.status === 'out');
+  const totals = {
+    outPieces: out.reduce((a, r) => a + (r.quantity || 0), 0),
+    outWeight: out.reduce((a, r) => a + (num(r.weight) || 0), 0),
+    pieces: rows.reduce((a, r) => a + (r.quantity || 0), 0),
+    weight: rows.reduce((a, r) => a + (num(r.weight) || 0), 0),
+  };
+  return { person, rows, totals };
+}
+
+router.get('/approvals/p/:id(\\d+)', async (req, res, next) => {
+  try {
+    const data = await approvalsFor(req.params.id);
+    if (!data) return res.status(404).send('Not found');
+    res.render('erp/approvals-person', { page: { title: `Approval — ${data.person.name} — ERP` }, ...data, partyLabel, notice: noticeFrom(req), printedAt: FMT.time(new Date()) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Deleting approvals is permanent (on the owner's request); the change log
+// keeps a copy of what was deleted.
+router.post('/approvals/:id(\\d+)/delete', async (req, res, next) => {
+  try {
+    const row = await db.one('DELETE FROM erp_approvals WHERE id = $1 RETURNING *', [req.params.id]);
+    if (!row) return res.redirect(`${req.baseUrl}/approvals`);
+    await sec.audit(req, 'delete', 'approvals', Number(row.id), row);
+    res.redirect(`${req.baseUrl}/approvals/p/${row.salesman_id}?deleted=1`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/approvals/p/:id(\\d+)/delete-all', async (req, res, next) => {
+  try {
+    const { rows } = await db.query('DELETE FROM erp_approvals WHERE salesman_id = $1 RETURNING *', [req.params.id]);
+    await sec.audit(req, 'delete_all', 'approvals', Number(req.params.id), { count: rows.length, rows });
+    res.redirect(`${req.baseUrl}/approvals?deleted=${rows.length}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/approvals/delete-all', async (req, res, next) => {
+  try {
+    const { rows } = await db.query('DELETE FROM erp_approvals RETURNING *');
+    await sec.audit(req, 'delete_all', 'approvals', null, { count: rows.length, rows });
+    res.redirect(`${req.baseUrl}/approvals?deleted=${rows.length}`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+function noticeFrom(req) {
+  if (req.query.saved) return 'Saved.';
+  if (req.query.deleted) return /^\d+$/.test(req.query.deleted) && req.query.deleted !== '1' ? `Deleted ${req.query.deleted} entries.` : 'Deleted.';
+  return null;
+}
+
+// Orders were split into client and factory orders.
+router.get(/^\/m\/orders(\/.*)?$/, (req, res) => res.redirect(`${req.baseUrl}/m/${req.query.order_kind === 'customer' ? 'client_orders' : 'factory_orders'}`));
+
+// The Metal Ledger was renamed Daily Activity; keep old bookmarks working.
+router.get(/^\/m\/ledger(\/.*)?$/, (req, res) => res.redirect(`${req.baseUrl}/m/daily${req.params[0] || ''}`));
 
 router.get('/m/:key', async (req, res, next) => {
   try {
@@ -348,9 +490,17 @@ router.get('/m/:key', async (req, res, next) => {
     const where = [];
     const params = [];
     if (req.query.cancelled !== '1') where.push('cancelled_at IS NULL');
+    for (const [k, v] of Object.entries(mod.fixed || {})) { params.push(v); where.push(`${k} = $${params.length}`); }
     for (const f of mod.filters || []) {
       const v = req.query[f.name];
       if (v) { params.push(v); where.push(`${f.name}::text = $${params.length}`); }
+    }
+    const range = { from: '', to: '' };
+    if (mod.dateField) {
+      for (const [k, op] of [['from', '>='], ['to', '<=']]) {
+        const v = String(req.query[k] || '');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { range[k] = v; params.push(v); where.push(`${mod.dateField} ${op} $${params.length}`); }
+      }
     }
     const q = String(req.query.q || '').trim();
     if (q) {
@@ -359,22 +509,43 @@ router.get('/m/:key', async (req, res, next) => {
       where.push(`(${cols.map((c) => `${c} ILIKE $${params.length}`).join(' OR ')})`);
     }
     const rows = await db.many(`SELECT * FROM ${mod.table} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY ${mod.orderBy} LIMIT 1000`, params);
-    const filters = (mod.filters || []).map((f) => {
+    const filters = await Promise.all((mod.filters || []).map(async (f) => {
       const field = mod.fields.find((x) => x.name === f.name);
-      return { name: f.name, label: field.label, options: fieldOptions(field, parties), value: req.query[f.name] || '' };
-    });
+      // distinct: offer every value already used in that column (e.g. item names).
+      const options = f.distinct
+        ? (await db.many(`SELECT DISTINCT ${f.name} AS v FROM ${mod.table} WHERE cancelled_at IS NULL AND ${f.name} IS NOT NULL ORDER BY 1`)).map((r) => ({ value: r.v, label: r.v }))
+        : fieldOptions(field, parties);
+      return { name: f.name, label: field.label, options, value: req.query[f.name] || '' };
+    }));
     res.render('erp/list', {
       page: { title: `${mod.title} — ERP` },
-      mod, rows, filters, q, showCancelled: req.query.cancelled === '1',
+      mod, rows, filters, q, range, today: todayIST(), showCancelled: req.query.cancelled === '1',
       columns: buildColumns(mod, parties),
+      groups: mod.groupBy ? groupRows(mod, rows) : null,
       totals: mod.totals ? mod.totals(rows.filter((r) => !r.cancelled_at)) : [],
-      balances: mod.key === 'ledger' ? (await ledgerBalances()).filter((b) => Math.abs(b.gold) > 0.0005 || Math.abs(b.silver) > 0.0005) : null,
+      balances: mod.key === 'daily' ? (await ledgerBalances()).filter((b) => Math.abs(b.gold) > 0.0005 || Math.abs(b.silver) > 0.0005) : null,
       notice: req.query.saved ? 'Saved.' : null,
     });
   } catch (err) {
     next(err);
   }
 });
+
+// Rows split into sections (e.g. factory orders by item type), in the
+// order the field's options are listed.
+function groupRows(mod, rows) {
+  const field = mod.fields.find((f) => f.name === mod.groupBy);
+  const order = field.options.map((o) => o.value);
+  const map = new Map();
+  rows.forEach((r) => {
+    const k = r[mod.groupBy] || 'Other';
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+  return [...map.entries()]
+    .sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99))
+    .map(([name, list]) => ({ name, rows: list, totals: mod.groupTotals ? mod.groupTotals(list.filter((r) => !r.cancelled_at)) : null }));
+}
 
 function parseInput(mod, body) {
   const data = {};
@@ -404,7 +575,23 @@ function parseInput(mod, body) {
       data[f.name] = v.slice(0, 2000);
     }
   }
+  if (mod.prepare && !errors.length) errors.push(...mod.prepare(data).errors);
   return { data, errors };
+}
+
+// Screens that share a table (client / factory orders) only see their own rows.
+function scope(mod, firstParam = 1) {
+  const keys = Object.keys(mod.fixed || {});
+  return { sql: keys.map((k, i) => ` AND ${k} = $${firstParam + i}`).join(''), params: keys.map((k) => mod.fixed[k]) };
+}
+
+async function scopedRow(mod, id) {
+  const sc = scope(mod, 2);
+  return db.one(`SELECT * FROM ${mod.table} WHERE id = $1${sc.sql}`, [id, ...sc.params]);
+}
+
+function todayIST() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 }
 
 async function renderForm(req, res, mod, { row, values, errors }) {
@@ -421,11 +608,12 @@ router.get('/m/:key/new', async (req, res, next) => {
   try {
     const mod = byKey[req.params.key];
     if (!mod) return res.status(404).send('Not found');
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const today = todayIST();
     const defaults = {};
     mod.fields.forEach((f) => {
       if (f.type === 'date' && f.required) defaults[f.name] = today;
       if (f.type === 'select' && f.required) defaults[f.name] = f.options[0].value;
+      if (f.default !== undefined) defaults[f.name] = f.default;
     });
     await renderForm(req, res, mod, { values: { ...defaults, ...req.query } });
   } catch (err) {
@@ -439,13 +627,14 @@ router.post('/m/:key/new', async (req, res, next) => {
     if (!mod) return res.status(404).send('Not found');
     const { data, errors } = parseInput(mod, req.body);
     if (errors.length) return renderForm(req, res, mod, { values: req.body, errors });
+    Object.assign(data, mod.fixed || {});
     const cols = Object.keys(data);
     const row = await db.one(
       `INSERT INTO ${mod.table} (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
       cols.map((c) => data[c])
     );
     await sec.audit(req, 'create', mod.key, row.id, data);
-    res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1`);
+    res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1${data.salesman_id ? `&salesman_id=${data.salesman_id}` : ''}`);
   } catch (err) {
     next(err);
   }
@@ -455,7 +644,7 @@ router.get('/m/:key/:id(\\d+)', async (req, res, next) => {
   try {
     const mod = byKey[req.params.key];
     if (!mod) return res.status(404).send('Not found');
-    const row = await db.one(`SELECT * FROM ${mod.table} WHERE id = $1`, [req.params.id]);
+    const row = await scopedRow(mod, req.params.id);
     if (!row) return res.status(404).send('Not found');
     await renderForm(req, res, mod, { row, values: row });
   } catch (err) {
@@ -467,7 +656,7 @@ router.post('/m/:key/:id(\\d+)', async (req, res, next) => {
   try {
     const mod = byKey[req.params.key];
     if (!mod) return res.status(404).send('Not found');
-    const before = await db.one(`SELECT * FROM ${mod.table} WHERE id = $1`, [req.params.id]);
+    const before = await scopedRow(mod, req.params.id);
     if (!before) return res.status(404).send('Not found');
     const { data, errors } = parseInput(mod, req.body);
     if (errors.length) return renderForm(req, res, mod, { row: before, values: req.body, errors });
@@ -481,7 +670,7 @@ router.post('/m/:key/:id(\\d+)', async (req, res, next) => {
       if (String(before[c] ?? '') !== String(data[c] ?? '')) changed[c] = { from: before[c], to: data[c] };
     });
     await sec.audit(req, 'update', mod.key, Number(req.params.id), changed);
-    res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1`);
+    res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1${data.salesman_id ? `&salesman_id=${data.salesman_id}` : ''}`);
   } catch (err) {
     next(err);
   }
@@ -495,6 +684,7 @@ router.post('/m/:key/:id(\\d+)/cancel', async (req, res, next) => {
     if (!mod) return res.status(404).send('Not found');
     const reason = String(req.body.reason || '').trim().slice(0, 500);
     if (!reason) return res.status(400).send('Please give a reason for cancelling. <a href="javascript:history.back()">Go back</a>');
+    if (!(await scopedRow(mod, req.params.id))) return res.status(404).send('Not found');
     await db.query(`UPDATE ${mod.table} SET cancelled_at = now(), cancel_reason = $1, updated_at = now() WHERE id = $2 AND cancelled_at IS NULL`, [reason, req.params.id]);
     await sec.audit(req, 'cancel', mod.key, Number(req.params.id), { reason });
     res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1`);
@@ -507,6 +697,7 @@ router.post('/m/:key/:id(\\d+)/restore', async (req, res, next) => {
   try {
     const mod = byKey[req.params.key];
     if (!mod) return res.status(404).send('Not found');
+    if (!(await scopedRow(mod, req.params.id))) return res.status(404).send('Not found');
     await db.query(`UPDATE ${mod.table} SET cancelled_at = NULL, cancel_reason = NULL, updated_at = now() WHERE id = $1`, [req.params.id]);
     await sec.audit(req, 'restore', mod.key, Number(req.params.id));
     res.redirect(`${req.baseUrl}/m/${mod.key}?cancelled=1&saved=1`);
@@ -535,7 +726,14 @@ router.get('/stock', async (req, res, next) => {
         COUNT(*) FILTER (WHERE l.matched = false)::int AS mismatches
       FROM erp_stock_checks c LEFT JOIN erp_stock_check_lines l ON l.check_id = c.id
       WHERE c.cancelled_at IS NULL GROUP BY c.id ORDER BY c.check_date DESC, c.id DESC`);
-    res.render('erp/stock-list', { page: { title: 'Stock Checks — ERP' }, checks, notice: req.query.saved ? 'Saved.' : null });
+    // One table: items down the side, the latest checks across (newest first).
+    const shown = checks.slice(0, Math.min(Math.max(Number(req.query.n) || 6, 1), 24));
+    const lines = shown.length ? await db.many('SELECT * FROM erp_stock_check_lines WHERE check_id = ANY($1)', [shown.map((c) => c.id)]) : [];
+    const cell = {};
+    lines.forEach((l) => { cell[`${l.item_id}:${l.check_id}`] = l; });
+    const items = (await db.many('SELECT id, name, purity, cancelled_at FROM erp_stock_items ORDER BY name'))
+      .filter((it) => shown.some((c) => cell[`${it.id}:${c.id}`]));
+    res.render('erp/stock-list', { page: { title: 'Stock Checks — ERP' }, checks, shown, items, cell, notice: req.query.saved ? 'Saved.' : null });
   } catch (err) {
     next(err);
   }
@@ -573,6 +771,22 @@ async function saveStockLines(client, checkId, items, body) {
     if (q === '' && w === '' && m === '') continue;
     await client.query(
       'INSERT INTO erp_stock_check_lines (check_id, item_id, quantity, weight, matched) VALUES ($1, $2, $3, $4, $5)',
+      [checkId, item.id, q === '' ? null : Math.round(Number(q)), w === '' ? null : Number(w), m === 'Y' ? true : m === 'N' ? false : null]
+    );
+    saved++;
+  }
+  // New items typed into the blank rows at the bottom of the form.
+  for (let n = 1; n <= 5; n++) {
+    const name = String(body[`new_name_${n}`] || '').trim().slice(0, 200);
+    if (!name) continue;
+    let item = (await client.query('SELECT id FROM erp_stock_items WHERE lower(name) = lower($1) AND cancelled_at IS NULL LIMIT 1', [name])).rows[0];
+    if (!item) item = (await client.query('INSERT INTO erp_stock_items (name) VALUES ($1) RETURNING id', [name])).rows[0];
+    const q = String(body[`new_q_${n}`] || '').trim();
+    const w = String(body[`new_w_${n}`] || '').trim();
+    const m = String(body[`new_m_${n}`] || '');
+    await client.query(
+      `INSERT INTO erp_stock_check_lines (check_id, item_id, quantity, weight, matched) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (check_id, item_id) DO UPDATE SET quantity = EXCLUDED.quantity, weight = EXCLUDED.weight, matched = EXCLUDED.matched`,
       [checkId, item.id, q === '' ? null : Math.round(Number(q)), w === '' ? null : Number(w), m === 'Y' ? true : m === 'N' ? false : null]
     );
     saved++;
@@ -729,7 +943,8 @@ router.get('/export.xlsx', async (req, res, next) => {
     const parties = await partiesMap();
     const sheets = [];
     for (const mod of MODULES) {
-      const rows = await db.many(`SELECT * FROM ${mod.table} ORDER BY id`);
+      const sc = scope(mod);
+      const rows = await db.many(`SELECT * FROM ${mod.table} WHERE TRUE${sc.sql} ORDER BY id`, sc.params);
       const header = ['ID', ...mod.fields.map((f) => f.label), 'Cancelled at', 'Cancel reason'];
       const body = rows.map((r) => [
         Number(r.id),

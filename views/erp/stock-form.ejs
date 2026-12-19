@@ -8,7 +8,7 @@
       <div class="admin-header">
         <p class="admin-breadcrumb"><a href="<%= base %>/stock">Stock Checks</a> /</p>
         <h1><%= check ? 'Edit stock check' : 'New stock check' %></h1>
-        <p class="admin-header__sub">Fill in the items you counted; leave the rest empty. The previous check is shown for reference.</p>
+        <p class="admin-header__sub">Fill in the items you counted; leave the rest empty. The previous check is shown for reference. New items can be added at the bottom.</p>
       </div>
       <% if (errors.length) { %><div class="admin-warning"><% errors.forEach(function (e) { %><div><%= e %></div><% }); %></div><% } %>
 
@@ -22,9 +22,6 @@
         </div>
 
         <div class="admin-card admin-card--flush erp-scroll">
-          <% if (!items.length) { %>
-            <div class="admin-empty"><h2>No stock items</h2><p>Add items under <a class="admin-table__link" href="<%= base %>/m/items">Stock Items</a> first.</p></div>
-          <% } else { %>
             <table class="admin-table erp-stock-table">
               <thead><tr><th>Item</th><th class="num">Previous pcs</th><th class="num">Previous wt</th><th>Pieces</th><th>Weight (g)</th><th>Matched?</th></tr></thead>
               <tbody>
@@ -44,9 +41,17 @@
                     </td>
                   </tr>
                 <% }); %>
+                <% for (var n = 1; n <= 5; n++) { %>
+                  <tr class="erp-newitem">
+                    <td><input type="text" name="new_name_<%= n %>" placeholder="New item name" /></td>
+                    <td></td><td></td>
+                    <td><input type="number" step="1" name="new_q_<%= n %>" /></td>
+                    <td><input type="number" step="0.001" name="new_w_<%= n %>" /></td>
+                    <td><select name="new_m_<%= n %>"><option value="">—</option><option value="Y">Y</option><option value="N">N</option></select></td>
+                  </tr>
+                <% } %>
               </tbody>
             </table>
-          <% } %>
         </div>
         <div class="erp-actions" style="margin-top:16px;">
           <button type="submit" class="btn btn--gold">Save stock check</button>
