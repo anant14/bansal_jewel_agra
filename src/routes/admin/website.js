@@ -5,6 +5,7 @@ const multer = require('multer');
 const content = require('../../services/content');
 const sitePhotoService = require('../../services/sitePhotoService');
 const catalogService = require('../../services/catalogService');
+const reviewsService = require('../../services/reviewsService');
 const logger = require('../../utils/logger');
 const NAV = require('./nav');
 
@@ -84,6 +85,38 @@ router.post('/website-photos/:id/delete', async (req, res) => {
     res.redirect(withNotice('/admin/website-photos', { error: friendly(err) }));
   }
 });
+
+/* ───────────────────────── google reviews ───────────────────────── */
+
+router.get('/reviews', async (req, res, next) => {
+  try {
+    res.render('admin/reviews', {
+      ...base(req, 'reviews', 'Google Reviews'),
+      reviews: await reviewsService.get(),
+      maxReviews: reviewsService.MAX_REVIEWS,
+      defaultLink: content.brand.googleReviewsUrl,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+function reviewAction(fn, saved) {
+  return async (req, res) => {
+    try {
+      await fn(req);
+      res.redirect(withNotice('/admin/reviews', { saved }));
+    } catch (err) {
+      res.redirect(withNotice('/admin/reviews', { error: friendly(err) }));
+    }
+  };
+}
+
+router.post('/reviews/summary', reviewAction((req) => reviewsService.saveSummary(req.body, req.session.adminUserId), 'Rating saved.'));
+router.post('/reviews/add', reviewAction((req) => reviewsService.add(req.body, req.session.adminUserId), 'Review added to the website.'));
+router.post('/reviews/:id/update', reviewAction((req) => reviewsService.update(req.params.id, req.body, req.session.adminUserId), 'Review updated.'));
+router.post('/reviews/:id/delete', reviewAction((req) => reviewsService.remove(req.params.id, req.session.adminUserId), 'Review removed from the website.'));
+router.post('/reviews/:id/move', reviewAction((req) => reviewsService.move(req.params.id, req.body.dir, req.session.adminUserId), 'Order changed.'));
 
 /* ──────────────────────────── catalogue ──────────────────────────── */
 

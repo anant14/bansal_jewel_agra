@@ -395,3 +395,8 @@
   .admin-sidebar__footer { border-top: none; margin-top: 0; padding: 0 0 0 12px; }
   .admin-main { padding: 24px 20px; }
 }
+
+/* Google reviews editor */
+.admin-review { border-top: 1px solid var(--line-soft); padding: 18px 0 6px; }
+.admin-section__head + .admin-review { border-top: 0; padding-top: 4px; }
+.admin-review__actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }

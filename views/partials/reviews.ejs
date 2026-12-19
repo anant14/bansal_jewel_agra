@@ -1,6 +1,6 @@
 <section class="section" id="reviews">
   <div class="container">
-    <div class="reviews__grid">
+    <div class="reviews__grid<%= reviews.items.length ? '' : ' reviews__grid--solo' %>">
       <div class="reveal">
         <p class="eyebrow"><%= reviews.eyebrow %></p>
         <div class="reviews__score">
@@ -14,12 +14,13 @@
         <a
           class="btn btn--ghost"
           style="margin-top:26px"
-          href="<%= brand.googleReviewsUrl %>"
+          href="<%= reviews.link || brand.googleReviewsUrl %>"
           target="_blank"
           rel="noopener"
         ><%= reviews.cta.label %></a>
       </div>
 
+      <% if (reviews.items.length) { %>
       <div class="review-cards">
         <% reviews.items.forEach(function (r) { %>
           <article class="review reveal">
@@ -37,6 +38,7 @@
           </article>
         <% }); %>
       </div>
+      <% } %>
     </div>
   </div>
 </section>

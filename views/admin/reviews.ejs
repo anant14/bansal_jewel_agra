@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head') %>
+</head>
+<body>
+  <div class="admin-shell">
+    <%- include('partials/sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header">
+        <h1>Google Reviews</h1>
+        <p class="admin-header__sub">Copy your best reviews from your Google Business listing and paste them here. They appear in the Reviews section of the homepage, with a button to read all reviews on Google.</p>
+      </div>
+
+      <% if (notice.saved) { %><p class="admin-success"><%= notice.saved %> Changes appear on the website within a minute.</p><% } %>
+      <% if (notice.error) { %><p class="admin-warning"><%= notice.error %></p><% } %>
+
+      <div class="admin-card admin-section">
+        <div class="admin-section__head"><h3>Rating shown on the website</h3></div>
+        <p class="admin-muted" style="margin-top:-6px;">Copy these from your Google listing, e.g. 4.9 stars from 74 reviews.</p>
+        <form method="post" action="/admin/reviews/summary" class="admin-form">
+          <div class="admin-rate-grid">
+            <div class="admin-form__row">
+              <label>Google rating (1–5)</label>
+              <input type="number" name="rating" step="0.1" min="1" max="5" value="<%= reviews.rating %>" placeholder="4.9" />
+            </div>
+            <div class="admin-form__row">
+              <label>Number of Google reviews</label>
+              <input type="number" name="count" min="0" step="1" value="<%= reviews.count %>" placeholder="74" />
+            </div>
+            <div class="admin-form__row" style="grid-column: 1 / -1;">
+              <label>Link to your Google reviews <span class="admin-muted">(optional — open your listing on Google Maps, click Share, copy the link)</span></label>
+              <input type="url" name="link" value="<%= reviews.link %>" placeholder="<%= defaultLink %>" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn--gold">Save rating</button>
+        </form>
+      </div>
+
+      <div class="admin-card admin-section">
+        <div class="admin-section__head">
+          <h3>Reviews on the website</h3>
+          <span class="admin-muted"><%= reviews.items.length %> of <%= maxReviews %></span>
+        </div>
+        <% if (!reviews.items.length) { %>
+          <p class="admin-muted">No reviews yet. Until you add some, the website shows only the rating and the “Read all reviews on Google” button.</p>
+        <% } %>
+        <% reviews.items.forEach(function (r, i) { %>
+          <div class="admin-review">
+            <form method="post" action="/admin/reviews/<%= r.id %>/update" class="admin-form">
+              <div class="admin-rate-grid">
+                <div class="admin-form__row">
+                  <label>Name</label>
+                  <input type="text" name="author" value="<%= r.author %>" maxlength="80" required />
+                </div>
+                <div class="admin-form__row">
+                  <label>Stars</label>
+                  <select name="rating"><% for (var s = 5; s >= 1; s--) { %><option value="<%= s %>" <%= r.rating === s ? 'selected' : '' %>><%= s %> ★</option><% } %></select>
+                </div>
+                <div class="admin-form__row">
+                  <label>When <span class="admin-muted">(as Google shows it)</span></label>
+                  <input type="text" name="date" value="<%= r.date %>" maxlength="40" placeholder="2 months ago" />
+                </div>
+                <div class="admin-form__row" style="grid-column: 1 / -1;">
+                  <label>Review</label>
+                  <textarea name="comment" rows="3" maxlength="1500" required><%= r.comment %></textarea>
+                </div>
+              </div>
+              <div class="admin-review__actions">
+                <button type="submit" class="btn btn--ghost btn--small">Save</button>
+                <% if (i > 0) { %><button type="submit" class="admin-linkbtn" formaction="/admin/reviews/<%= r.id %>/move" name="dir" value="up">↑ Move up</button><% } %>
+                <% if (i < reviews.items.length - 1) { %><button type="submit" class="admin-linkbtn" formaction="/admin/reviews/<%= r.id %>/move" name="dir" value="down">↓ Move down</button><% } %>
+                <button type="submit" class="admin-linkbtn admin-linkbtn--danger" formaction="/admin/reviews/<%= r.id %>/delete" formnovalidate>Delete</button>
+              </div>
+            </form>
+          </div>
+        <% }); %>
+      </div>
+
+      <% if (reviews.items.length < maxReviews) { %>
+        <div class="admin-card admin-section">
+          <div class="admin-section__head"><h3>Add a review</h3></div>
+          <form method="post" action="/admin/reviews/add" class="admin-form">
+            <div class="admin-rate-grid">
+              <div class="admin-form__row">
+                <label>Name *</label>
+                <input type="text" name="author" maxlength="80" required />
+              </div>
+              <div class="admin-form__row">
+                <label>Stars</label>
+                <select name="rating"><% for (var s = 5; s >= 1; s--) { %><option value="<%= s %>"><%= s %> ★</option><% } %></select>
+              </div>
+              <div class="admin-form__row">
+                <label>When <span class="admin-muted">(as Google shows it)</span></label>
+                <input type="text" name="date" maxlength="40" placeholder="2 months ago" />
+              </div>
+              <div class="admin-form__row" style="grid-column: 1 / -1;">
+                <label>Review *</label>
+                <textarea name="comment" rows="4" maxlength="1500" required placeholder="Paste the review text exactly as it appears on Google"></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn--gold">Add review</button>
+          </form>
+        </div>
+      <% } %>
+    </main>
+  </div>
+</body>
+</html>

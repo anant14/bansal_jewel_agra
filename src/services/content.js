@@ -185,25 +185,29 @@ async function fetchGoogleReviews() {
   return googleCache.data;
 }
 
+/**
+ * Reviews shown on the homepage, in order of preference:
+ * 1. Real Google reviews the owner typed in at Admin → Google Reviews.
+ * 2. Live reviews from the Places API, if a working key is configured.
+ * 3. Just the rating and a link to Google (never sample reviews).
+ */
 async function getReviewsData() {
+  // Lazy: the reviews service needs the database layer.
+  const manual = await require('./reviewsService').get();
+  const configured = store.content.reviews || {};
+  const link = manual.link || store.brand.googleReviewsUrl;
+  const summary = {
+    average: Number(manual.rating || configured.ratingValue || 0).toFixed(1),
+    count: Number(manual.count || String(configured.ratingCount || '').match(/\d[\d,]*/)?.[0]?.replace(/,/g, '') || 0),
+  };
+  const items = manual.items.map((r) => ({ author: r.author, location: '', rating: r.rating, source: 'Google review', comment: r.comment, date: r.date }));
+  if (items.length) return { summary, items, link };
+
   const live = await fetchGoogleReviews();
   if (live && live.summary && Number(live.summary.average) > 0) {
-    return {
-      summary: live.summary,
-      items: live.items && live.items.length ? live.items : store.reviews,
-    };
+    return { summary: live.summary, items: live.items || [], link };
   }
-
-  const configured = store.content.reviews || {};
-  const local = reviewSummary();
-  const fallback = {
-    average: Number(configured.ratingValue || local.average).toFixed(1),
-    count: Number(String(configured.ratingCount || '').match(/\d[\d,]*/)?.[0]?.replace(/,/g, '') || local.count),
-  };
-  return {
-    summary: fallback,
-    items: store.reviews,
-  };
+  return { summary, items: [], link };
 }
 
 /**
@@ -229,8 +233,9 @@ async function homeViewModel() {
     reviews: {
       ...c.reviews,
       ratingValue: live.summary.average,
-      ratingCount: `${live.summary.count} Verified Reviews`,
+      ratingCount: live.summary.count ? `${live.summary.count} Google reviews` : 'Google reviews',
       items: live.items,
+      link: live.link,
     },
     showroom: c.showroom,
     footer: c.footer,

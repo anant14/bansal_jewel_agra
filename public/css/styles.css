@@ -1221,3 +1221,5 @@ button { font-family: inherit; cursor: pointer; }
 .legal__body a:hover { color: var(--gold-bright); }
 .legal__body strong { color: var(--ivory); font-weight: 500; }
 .legal__back { margin-top: 56px; }
+
+.reviews__grid--solo { grid-template-columns: 1fr !important; max-width: 760px; }
