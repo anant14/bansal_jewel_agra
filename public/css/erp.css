@@ -19,3 +19,52 @@
 .erp-code { display: inline-block; word-break: break-all; background: var(--bg-deep); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.08em; }
 .erp-codes { columns: 2; font-size: 15px; letter-spacing: 0.06em; margin: 12px 0 18px; }
 .erp-codes li { margin-bottom: 6px; }
+
+/* ── Light theme for the ERP (easier to read long tables) ── */
+body.erp-light {
+  --bg: #FFFFFF;
+  --bg-alt: #F6F4EF;
+  --bg-deep: #FFFFFF;
+  --panel: #FFFFFF;
+  --ivory: #1C1914;
+  --text: #2A2621;
+  --text-dim: #6B645A;
+  --gold: #8E6827;
+  --gold-light: #7A561A;
+  --gold-bright: #E5C378;
+  --gold-deep: #8E6827;
+  --line: rgba(60, 45, 20, 0.22);
+  --line-soft: rgba(60, 45, 20, 0.10);
+  background: #F6F4EF;
+  color: var(--text);
+}
+body.erp-light .admin-sidebar { background: #FFFFFF; border-right: 1px solid var(--line-soft); }
+body.erp-light .admin-nav li.is-active a,
+body.erp-light .admin-nav a:hover { background: #F3ECDD; color: #5E4313; }
+body.erp-light .admin-card,
+body.erp-light .admin-metric { background: #FFFFFF; border-color: var(--line-soft); box-shadow: 0 1px 2px rgba(60, 45, 20, 0.06); }
+body.erp-light .admin-table th { color: #5F584E; background: #FAF8F3; }
+body.erp-light .admin-table tbody tr:hover { background: #FBF6EA; }
+body.erp-light .admin-form input,
+body.erp-light .admin-form select,
+body.erp-light .admin-form textarea { background: #FFFFFF; color: var(--text); border-color: rgba(60, 45, 20, 0.28); }
+body.erp-light .admin-form input:focus,
+body.erp-light .admin-form select:focus,
+body.erp-light .admin-form textarea:focus { border-color: var(--gold); outline: 2px solid rgba(142, 104, 39, 0.18); }
+body.erp-light .admin-filters input,
+body.erp-light .admin-filters select { background: #FFFFFF; color: var(--text); border-color: rgba(60, 45, 20, 0.28); }
+body.erp-light .btn--gold { background: linear-gradient(135deg, #F0D08E, #DDB467 55%, #C99B4B); color: #1C1914; }
+body.erp-light .btn--ghost { border-color: rgba(142, 104, 39, 0.55); color: #6E4E16; }
+body.erp-light .btn--ghost:hover { background: #F3ECDD; }
+body.erp-light .admin-warning { background: #FFF6DD; border-color: #E2C36B; color: #6A4D00; }
+body.erp-light .admin-success { background: #E9F7EE; border-color: #9AD3AE; color: #1E6B3A; }
+body.erp-light .admin-badge--ok { color: #1E6B3A; border-color: #9AD3AE; background: #F0FAF3; }
+body.erp-light .admin-badge--warn { color: #6A4D00; border-color: #E2C36B; background: #FFF8E6; }
+body.erp-light .admin-badge--danger { color: #A1271A; border-color: #E9A398; background: #FDF0EE; }
+body.erp-light .admin-media-card__delete button,
+body.erp-light .admin-linkbtn--danger,
+body.erp-light .erp-alert td,
+body.erp-light .admin-login-card__error { color: #A1271A; }
+body.erp-light .admin-login-card { background: #FFFFFF; box-shadow: 0 8px 30px rgba(60, 45, 20, 0.10); }
+body.erp-light .erp-code { background: #F3ECDD; color: #1C1914; }
+body.erp-light .brand__crest span { color: #8E6827; }
