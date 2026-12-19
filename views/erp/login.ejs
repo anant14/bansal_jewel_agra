@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="admin-login-page">
+  <div class="admin-login-card">
+    <h1>Private ERP</h1>
+    <% if (error) { %><p class="admin-login-card__error"><%= error %></p><% } %>
+    <form method="post" action="<%= base %>/login" class="admin-form" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <div class="admin-form__row">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required autofocus />
+      </div>
+      <div class="admin-form__row">
+        <label for="code">6-digit code from your authenticator app</label>
+        <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required placeholder="123456" />
+        <p class="admin-muted" style="margin:6px 0 0;">Lost your phone? Enter one of your recovery codes here instead.</p>
+      </div>
+      <button type="submit" class="btn btn--gold btn--block">Sign in</button>
+    </form>
+  </div>
+</body>
+</html>

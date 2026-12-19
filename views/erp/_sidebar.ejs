@@ -1,0 +1,23 @@
+<aside class="admin-sidebar">
+  <div class="admin-sidebar__brand">
+    <span class="brand__crest"><span>BJ</span></span>
+    <div>
+      <div class="admin-sidebar__brand-name">Bansal Jewellers</div>
+      <div class="admin-sidebar__brand-tag">Private ERP</div>
+    </div>
+  </div>
+  <ul class="admin-nav">
+    <% nav.forEach(function (item) { %>
+      <% const active = item.href === '/' ? path === '/' : path.indexOf(item.href) === 0; %>
+      <li class="<%= active ? 'is-active' : '' %>"><a href="<%= base + item.href %>"><%= item.label %></a></li>
+    <% }); %>
+    <li><a href="<%= base %>/export.xlsx">Download Excel</a></li>
+  </ul>
+  <div class="admin-sidebar__footer">
+    <div class="admin-sidebar__user">Auto-logout after 15 min idle</div>
+    <form action="<%= base %>/logout" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrf %>" />
+      <button type="submit">Log out</button>
+    </form>
+  </div>
+</aside>

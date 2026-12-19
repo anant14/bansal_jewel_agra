@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header admin-header--row">
+        <div>
+          <h1>Stock Checks</h1>
+          <p class="admin-header__sub">Each check records the counted pieces and weight of every item, and whether it matched. Opening a check shows the difference from the one before.</p>
+        </div>
+        <a class="btn btn--gold" href="<%= base %>/stock/new">+ New stock check</a>
+      </div>
+      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
+      <div class="admin-card admin-card--flush">
+        <% if (!checks.length) { %>
+          <div class="admin-empty"><h2>No stock checks yet</h2><p>Add your items under <a class="admin-table__link" href="<%= base %>/m/items">Stock Items</a>, then start a check.</p></div>
+        <% } else { %>
+          <table class="admin-table">
+            <thead><tr><th>Date</th><th class="num">Items</th><th class="num">Pieces</th><th class="num">Weight (g)</th><th>Matched</th><th>Note</th><th></th></tr></thead>
+            <tbody>
+              <% checks.forEach(function (c) { %>
+                <tr>
+                  <td><%= fmt.date(c.check_date) %></td>
+                  <td class="num"><%= c.lines %></td>
+                  <td class="num"><%= fmt.int(c.pieces) %></td>
+                  <td class="num"><%= fmt.weight(c.weight) %></td>
+                  <td><% if (c.mismatches) { %><span class="admin-badge admin-badge--danger"><%= c.mismatches %> not matched</span><% } else { %><span class="admin-badge admin-badge--ok">OK</span><% } %></td>
+                  <td class="admin-muted"><%= c.note || '' %></td>
+                  <td><a class="admin-table__link" href="<%= base %>/stock/<%= c.id %>">Open</a></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

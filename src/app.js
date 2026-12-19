@@ -16,6 +16,7 @@ const whatsappRouter = require('./routes/whatsapp');
 const adminRouter = require('./routes/admin');
 const adminSession = require('./middleware/session');
 const metaConfigService = require('./services/metaConfigService');
+const erp = require('./erp');
 
 const app = express();
 
@@ -97,6 +98,8 @@ app.use('/whatsapp', whatsappRouter);
 // Session middleware is scoped to /admin only — the public site stays
 // cookie-free for anonymous visitors.
 app.use('/admin', adminSession, adminRouter);
+// Private ERP at a secret path, with its own session, login and database.
+erp.mount(app);
 
 /* ─────────────────────── error handling ───────────────────── */
 app.use((req, res) => {

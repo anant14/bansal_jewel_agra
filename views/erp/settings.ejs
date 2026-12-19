@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header"><h1>Settings</h1></div>
+      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
+      <% if (error) { %><p class="admin-warning"><%= error %></p><% } %>
+
+      <% if (codes) { %>
+        <div class="admin-card admin-section">
+          <h3>Your new recovery codes</h3>
+          <p class="admin-warning">Write these down now — they will not be shown again. Your old codes no longer work.</p>
+          <ol class="erp-codes"><% codes.forEach(function (c) { %><li><code><%= c %></code></li><% }); %></ol>
+        </div>
+      <% } %>
+
+      <div class="admin-card admin-section">
+        <h3>Tally link</h3>
+        <p class="admin-muted">Shown as an “Open Tally” button on the dashboard.</p>
+        <form method="post" action="<%= base %>/settings/links" class="admin-form admin-form--inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <input type="url" name="tally_url" value="<%= tallyUrl %>" placeholder="http://…" />
+          <button type="submit" class="btn btn--ghost">Save</button>
+        </form>
+      </div>
+
+      <div class="admin-card admin-section">
+        <h3>Change password</h3>
+        <form method="post" action="<%= base %>/settings/password" class="admin-form" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <div class="admin-rate-grid">
+            <div class="admin-form__row"><label>Current password</label><input type="password" name="current" required /></div>
+            <div class="admin-form__row"><label>Authenticator code</label><input type="text" name="code" inputmode="numeric" required /></div>
+            <div class="admin-form__row"><label>New password (10+ characters)</label><input type="password" name="password" minlength="10" required /></div>
+            <div class="admin-form__row"><label>New password again</label><input type="password" name="confirm" minlength="10" required /></div>
+          </div>
+          <button type="submit" class="btn btn--gold">Change password</button>
+        </form>
+      </div>
+
+      <div class="admin-card admin-section">
+        <h3>Recovery codes</h3>
+        <p class="admin-muted"><%= recoveryLeft %> unused recovery code<%= recoveryLeft === 1 ? '' : 's' %> left. Make new ones if you have used some or lost the paper.</p>
+        <form method="post" action="<%= base %>/settings/recovery" class="admin-form" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <div class="admin-rate-grid">
+            <div class="admin-form__row"><label>Current password</label><input type="password" name="current" required /></div>
+            <div class="admin-form__row"><label>Authenticator code</label><input type="text" name="code" inputmode="numeric" required /></div>
+          </div>
+          <button type="submit" class="btn btn--ghost">Make new recovery codes</button>
+        </form>
+      </div>
+
+      <div class="admin-card admin-section">
+        <h3>Backup</h3>
+        <p class="admin-muted">Download everything (including cancelled entries) as one Excel file. Keep a copy somewhere safe — for example once a week.</p>
+        <a class="btn btn--ghost" href="<%= base %>/export.xlsx">Download Excel backup</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

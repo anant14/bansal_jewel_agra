@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header">
+        <p class="admin-breadcrumb"><a href="<%= base %>/m/<%= mod.key %>"><%= mod.title %></a> /</p>
+        <h1><%= row ? 'Edit ' + mod.singular : 'Add ' + mod.singular %></h1>
+      </div>
+      <% if (errors.length) { %><div class="admin-warning"><% errors.forEach(function (e) { %><div><%= e %></div><% }); %></div><% } %>
+      <% if (row && row.cancelled_at) { %><p class="admin-warning">This entry was cancelled on <%= fmt.time(row.cancelled_at) %>: <%= row.cancel_reason %></p><% } %>
+
+      <div class="admin-card admin-section">
+        <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row ? row.id : 'new' %>" class="admin-form" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <div class="admin-rate-grid">
+            <% fields.forEach(function (f) { var v = values[f.name] === null || values[f.name] === undefined ? '' : values[f.name]; %>
+              <div class="admin-form__row <%= f.type === 'textarea' ? 'erp-wide' : '' %>">
+                <label><%= f.label %><%= f.required ? ' *' : '' %><% if (f.hint) { %> <span class="admin-muted">(<%= f.hint %>)</span><% } %></label>
+                <% if (f.type === 'textarea') { %>
+                  <textarea name="<%= f.name %>" rows="3"><%= v %></textarea>
+                <% } else if (f.options) { %>
+                  <select name="<%= f.name %>" <%= f.required ? 'required' : '' %>>
+                    <% if (!f.required || f.type === 'party') { %><option value="">—</option><% } %>
+                    <% f.options.forEach(function (o) { %><option value="<%= o.value %>" <%= String(v) === String(o.value) ? 'selected' : '' %>><%= o.label %></option><% }); %>
+                  </select>
+                  <% if (f.type === 'party') { %><a class="erp-small admin-table__link" href="<%= base %>/m/parties/new<%= f.kinds && f.kinds.length === 1 ? '?kind=' + f.kinds[0] : '' %>">+ new contact</a><% } %>
+                <% } else if (f.type === 'date') { %>
+                  <input type="date" name="<%= f.name %>" value="<%= String(v).slice(0, 10) %>" <%= f.required ? 'required' : '' %> />
+                <% } else if (f.type === 'number' || f.type === 'int') { %>
+                  <input type="number" name="<%= f.name %>" value="<%= v %>" step="<%= f.type === 'int' ? '1' : (f.step || 'any') %>" <%= f.required ? 'required' : '' %> />
+                <% } else { %>
+                  <input type="text" name="<%= f.name %>" value="<%= v %>" <%= f.required ? 'required' : '' %> />
+                <% } %>
+              </div>
+            <% }); %>
+          </div>
+          <div class="erp-actions">
+            <button type="submit" class="btn btn--gold"><%= row ? 'Save changes' : 'Add ' + mod.singular %></button>
+            <a class="btn btn--ghost" href="<%= base %>/m/<%= mod.key %>">Back</a>
+          </div>
+        </form>
+      </div>
+
+      <% if (row && !row.cancelled_at) { %>
+        <div class="admin-card admin-section">
+          <h3>Cancel this entry</h3>
+          <p class="admin-muted">Entries are never deleted — a cancelled entry stays in the records (and the Excel download) with your reason.</p>
+          <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row.id %>/cancel" class="admin-form admin-form--inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <input type="text" name="reason" placeholder="Reason, e.g. entered twice" required />
+            <button type="submit" class="btn btn--ghost">Cancel entry</button>
+          </form>
+        </div>
+      <% } %>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header">
+        <h1>Activity Log</h1>
+        <p class="admin-header__sub">Every login, failed login, entry, change and cancellation — newest first. This log can’t be edited.</p>
+      </div>
+      <div class="admin-card admin-card--flush erp-scroll">
+        <table class="admin-table">
+          <thead><tr><th>When</th><th>What</th><th>Where</th><th>Details</th><th>IP</th></tr></thead>
+          <tbody>
+            <% rows.forEach(function (a) { %>
+              <tr class="<%= a.action.indexOf('failed') !== -1 ? 'erp-alert' : '' %>">
+                <td class="admin-muted"><%= fmt.time(a.at) %></td>
+                <td><%= a.action.replace(/_/g, ' ') %></td>
+                <td><%= a.entity || '' %><%= a.entity_id ? ' #' + a.entity_id : '' %></td>
+                <td class="erp-details"><%= a.details ? JSON.stringify(a.details).slice(0, 300) : '' %></td>
+                <td class="admin-muted"><%= a.ip || '' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

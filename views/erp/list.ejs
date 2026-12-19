@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header admin-header--row">
+        <div>
+          <h1><%= mod.title %></h1>
+          <p class="admin-header__sub"><%= mod.intro %></p>
+        </div>
+        <a class="btn btn--gold" href="<%= base %>/m/<%= mod.key %>/new">+ Add <%= mod.singular %></a>
+      </div>
+      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
+
+      <form class="admin-filters" method="get" action="<%= base %>/m/<%= mod.key %>">
+        <input type="text" name="q" value="<%= q %>" placeholder="Search" />
+        <% filters.forEach(function (f) { %>
+          <select name="<%= f.name %>">
+            <option value="">All — <%= f.label %></option>
+            <% f.options.forEach(function (o) { %><option value="<%= o.value %>" <%= String(f.value) === String(o.value) ? 'selected' : '' %>><%= o.label %></option><% }); %>
+          </select>
+        <% }); %>
+        <label class="admin-check erp-inline"><input type="checkbox" name="cancelled" value="1" <%= showCancelled ? 'checked' : '' %> /> Show cancelled</label>
+        <button type="submit" class="btn btn--ghost">Filter</button>
+      </form>
+
+      <% if (totals.length) { %>
+        <div class="admin-metrics">
+          <% totals.forEach(function (t) { %><div class="admin-metric"><span class="admin-metric__n"><%= fmt[t.format](t.value) %><%= t.format === 'weight' ? ' g' : '' %></span><span class="admin-metric__l"><%= t.label %></span></div><% }); %>
+        </div>
+      <% } %>
+
+      <% if (balances && balances.length) { %>
+        <div class="admin-card admin-section">
+          <h3>Balance per person <span class="admin-muted erp-small">(OUT − IN, fine weight where purity is known)</span></h3>
+          <table class="admin-table"><thead><tr><th>Person</th><th class="num">Gold (g)</th><th class="num">Silver (g)</th></tr></thead><tbody>
+            <% balances.forEach(function (b) { %><tr><td><a class="admin-table__link" href="<%= base %>/m/ledger?party_id=<%= b.id %>"><%= b.name %></a></td><td class="num"><%= fmt.signedWeight(b.gold) %></td><td class="num"><%= fmt.signedWeight(b.silver) %></td></tr><% }); %>
+          </tbody></table>
+        </div>
+      <% } %>
+
+      <div class="admin-card admin-card--flush erp-scroll">
+        <% if (!rows.length) { %>
+          <div class="admin-empty"><h2>Nothing here yet</h2><p>Add the first <%= mod.singular %> with the button above.</p></div>
+        <% } else { %>
+          <table class="admin-table">
+            <thead><tr><% columns.forEach(function (c) { %><th class="<%= c.numeric ? 'num' : '' %>"><%= c.label %></th><% }); %><th></th></tr></thead>
+            <tbody>
+              <% rows.forEach(function (r, i) { %>
+                <tr class="<%= r.cancelled_at ? 'erp-cancelled' : '' %>">
+                  <% columns.forEach(function (c) { %><td class="<%= c.numeric ? 'num' : '' %>"><%= c.cell(r, i, rows) %></td><% }); %>
+                  <td class="erp-row-actions">
+                    <% if (r.cancelled_at) { %>
+                      <span class="admin-muted" title="<%= r.cancel_reason %>">cancelled</span>
+                      <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="admin-linkbtn" type="submit">Restore</button></form>
+                    <% } else { %>
+                      <a class="admin-table__link" href="<%= base %>/m/<%= mod.key %>/<%= r.id %>">Edit</a>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

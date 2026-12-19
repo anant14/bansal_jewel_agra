@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header">
+        <p class="admin-breadcrumb"><a href="<%= base %>/stock">Stock Checks</a> /</p>
+        <h1><%= check ? 'Edit stock check' : 'New stock check' %></h1>
+        <p class="admin-header__sub">Fill in the items you counted; leave the rest empty. The previous check is shown for reference.</p>
+      </div>
+      <% if (errors.length) { %><div class="admin-warning"><% errors.forEach(function (e) { %><div><%= e %></div><% }); %></div><% } %>
+
+      <form method="post" action="<%= base %>/stock/<%= check ? check.id + '/edit' : 'new' %>" class="admin-form" autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrf %>" />
+        <div class="admin-card admin-section">
+          <div class="admin-rate-grid">
+            <div class="admin-form__row"><label>Check date *</label><input type="date" name="check_date" value="<%= String(checkDate || '').slice(0, 10) %>" required /></div>
+            <div class="admin-form__row erp-wide"><label>Note</label><input type="text" name="note" value="<%= check && check.note ? check.note : '' %>" /></div>
+          </div>
+        </div>
+
+        <div class="admin-card admin-card--flush erp-scroll">
+          <% if (!items.length) { %>
+            <div class="admin-empty"><h2>No stock items</h2><p>Add items under <a class="admin-table__link" href="<%= base %>/m/items">Stock Items</a> first.</p></div>
+          <% } else { %>
+            <table class="admin-table erp-stock-table">
+              <thead><tr><th>Item</th><th class="num">Previous pcs</th><th class="num">Previous wt</th><th>Pieces</th><th>Weight (g)</th><th>Matched?</th></tr></thead>
+              <tbody>
+                <% items.forEach(function (it) { var l = lines[String(it.id)] || {}; var p = prevLines[String(it.id)] || {}; %>
+                  <tr>
+                    <td><%= it.name %><% if (it.purity) { %> <span class="admin-muted">(<%= it.purity %>)</span><% } %></td>
+                    <td class="num admin-muted"><%= fmt.int(p.quantity) %></td>
+                    <td class="num admin-muted"><%= fmt.weight(p.weight) %></td>
+                    <td><input type="number" step="1" name="q_<%= it.id %>" value="<%= l.quantity === null || l.quantity === undefined ? '' : l.quantity %>" /></td>
+                    <td><input type="number" step="0.001" name="w_<%= it.id %>" value="<%= l.weight === null || l.weight === undefined ? '' : l.weight %>" /></td>
+                    <td>
+                      <select name="m_<%= it.id %>">
+                        <option value="" <%= l.matched === null || l.matched === undefined ? 'selected' : '' %>>—</option>
+                        <option value="Y" <%= l.matched === true ? 'selected' : '' %>>Y</option>
+                        <option value="N" <%= l.matched === false ? 'selected' : '' %>>N</option>
+                      </select>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          <% } %>
+        </div>
+        <div class="erp-actions" style="margin-top:16px;">
+          <button type="submit" class="btn btn--gold">Save stock check</button>
+          <a class="btn btn--ghost" href="<%= base %>/stock">Back</a>
+        </div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

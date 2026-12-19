@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="admin-login-page">
+  <div class="admin-login-card erp-setup">
+    <h1>Set up your private ERP</h1>
+    <% if (error) { %><p class="admin-login-card__error"><%= error %></p><% } %>
+
+    <% if (step === 'password') { %>
+      <p class="admin-muted">Step 1 of 2 — this page works only once. You need the setup key from the server settings.</p>
+      <form method="post" action="<%= base %>/setup" class="admin-form" autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrf %>" />
+        <div class="admin-form__row"><label>Setup key</label><input type="password" name="setupKey" required /></div>
+        <div class="admin-form__row"><label>Choose a password <span class="admin-muted">(at least 10 characters)</span></label><input type="password" name="password" autocomplete="new-password" minlength="10" required /></div>
+        <div class="admin-form__row"><label>Type it again</label><input type="password" name="confirm" autocomplete="new-password" minlength="10" required /></div>
+        <button type="submit" class="btn btn--gold btn--block">Next</button>
+      </form>
+
+    <% } else if (step === 'totp') { %>
+      <p class="admin-muted">Step 2 of 2 — open <strong>Google Authenticator</strong> (or Microsoft Authenticator) on your phone, tap <strong>+</strong> → <strong>Scan a QR code</strong>, and scan this:</p>
+      <img class="erp-qr" src="<%= qr %>" alt="Authenticator QR code" width="220" height="220" />
+      <p class="admin-muted">Can't scan? Choose “Enter a setup key” and type: <code class="erp-code"><%= secret %></code></p>
+      <form method="post" action="<%= base %>/setup/confirm" class="admin-form" autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrf %>" />
+        <div class="admin-form__row"><label>Enter the 6-digit code the app now shows</label><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required placeholder="123456" /></div>
+        <button type="submit" class="btn btn--gold btn--block">Finish setup</button>
+      </form>
+
+    <% } else { %>
+      <p><strong>Done.</strong> Your ERP is protected by your password and your phone.</p>
+      <p class="admin-warning">Write these <strong>recovery codes</strong> on paper and keep them safe. Each works once, instead of the phone code, if you lose your phone. They will not be shown again.</p>
+      <ol class="erp-codes"><% codes.forEach(function (c) { %><li><code><%= c %></code></li><% }); %></ol>
+      <a class="btn btn--gold btn--block" href="<%= base %>/">I've saved them — open the ERP</a>
+    <% } %>
+  </div>
+</body>
+</html>

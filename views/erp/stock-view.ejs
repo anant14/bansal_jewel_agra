@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body>
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header admin-header--row">
+        <div>
+          <p class="admin-breadcrumb"><a href="<%= base %>/stock">Stock Checks</a> /</p>
+          <h1>Stock check — <%= fmt.date(check.check_date) %></h1>
+          <p class="admin-header__sub"><%= check.note || '' %><%= prev ? ' Compared with the check on ' + fmt.date(prev.check_date) + '.' : ' This is the first check.' %></p>
+        </div>
+        <a class="btn btn--gold" href="<%= base %>/stock/<%= check.id %>/edit">Edit</a>
+      </div>
+      <% if (notice) { %><p class="admin-success"><%= notice %></p><% } %>
+
+      <% var tq = 0, tw = 0, pq = 0, pw = 0; lines.forEach(function (l) { tq += l.quantity || 0; tw += Number(l.weight) || 0; var p = prevLines[String(l.item_id)]; if (p) { pq += p.quantity || 0; pw += Number(p.weight) || 0; } }); %>
+      <div class="admin-metrics">
+        <div class="admin-metric"><span class="admin-metric__n"><%= lines.length %></span><span class="admin-metric__l">Items counted</span></div>
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.int(tq) %></span><span class="admin-metric__l">Pieces</span></div>
+        <div class="admin-metric"><span class="admin-metric__n"><%= fmt.weight(tw) %> g</span><span class="admin-metric__l">Weight</span></div>
+        <% if (prev) { %><div class="admin-metric"><span class="admin-metric__n"><%= fmt.signedWeight(tw - pw) %> g</span><span class="admin-metric__l">Change vs previous (same items)</span></div><% } %>
+      </div>
+
+      <div class="admin-card admin-card--flush erp-scroll">
+        <table class="admin-table">
+          <thead><tr><th>Item</th><th class="num">Pieces</th><th class="num">Weight (g)</th><th class="num">Prev pcs</th><th class="num">Prev wt</th><th class="num">Δ pcs</th><th class="num">Δ weight</th><th>Matched</th></tr></thead>
+          <tbody>
+            <% lines.forEach(function (l) { var p = prevLines[String(l.item_id)]; %>
+              <tr>
+                <td><%= l.name %></td>
+                <td class="num"><%= fmt.int(l.quantity) %></td>
+                <td class="num"><%= fmt.weight(l.weight) %></td>
+                <td class="num admin-muted"><%= p ? fmt.int(p.quantity) : '' %></td>
+                <td class="num admin-muted"><%= p ? fmt.weight(p.weight) : '' %></td>
+                <td class="num"><%= p && l.quantity !== null && p.quantity !== null ? (l.quantity - p.quantity > 0 ? '+' : '') + (l.quantity - p.quantity) : '' %></td>
+                <td class="num"><%= p && l.weight !== null && p.weight !== null ? fmt.signedWeight(Number(l.weight) - Number(p.weight)) : '' %></td>
+                <td><%= l.matched === true ? 'Y' : l.matched === false ? 'N' : '' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

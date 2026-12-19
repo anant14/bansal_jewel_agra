@@ -4,11 +4,12 @@ const app = require('./src/app');
 const config = require('./src/config');
 const logger = require('./src/utils/logger');
 const { prepareDatabase } = require('./src/db/bootstrap');
+const erp = require('./src/erp');
 
 let server;
 
 async function start() {
-  await prepareDatabase();
+  await Promise.all([prepareDatabase(), erp.prepare()]);
   server = app.listen(config.port, config.host, () => {
   logger.info(
     `Bansal Jewellers site listening on http://${config.host}:${config.port}  (${config.env})`

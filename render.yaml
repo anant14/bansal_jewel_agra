@@ -16,6 +16,15 @@ services:
         sync: false
       - key: DATABASE_URL_UNPOOLED
         sync: false
+      # Private ERP (separate Neon project). Leave unset to disable it entirely.
+      - key: ERP_PATH
+        sync: false
+      - key: ERP_DATABASE_URL
+        sync: false
+      - key: ERP_ENCRYPTION_KEY
+        sync: false
+      - key: ERP_SETUP_KEY
+        sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: SETTINGS_ENCRYPTION_KEY
