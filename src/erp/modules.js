@@ -13,7 +13,7 @@ const PARTY_KINDS = [
   { value: 'vendor', label: 'Vendor' },
   { value: 'karigar', label: 'Karigar' },
   { value: 'salesman', label: 'Salesman' },
-  { value: 'customer', label: 'Customer / Retailer' },
+  { value: 'customer', label: 'Lead (customer / retailer)' },
   { value: 'tenant', label: 'Tenant' },
   { value: 'other', label: 'Other' },
 ];
@@ -75,8 +75,8 @@ const MODULES = [
     fields: [
       { name: 'move_date', label: 'Date', type: 'date', required: true },
       { name: 'activity', label: 'What happened', type: 'select', required: true, options: ACTIVITIES },
-      { name: 'party_id', label: 'Karigar / vendor / person', type: 'party', kinds: ['karigar', 'vendor', 'customer', 'salesman', 'tenant', 'other'],
-        labels: { issue: 'Karigar', receive: 'Karigar', buy_metal: 'Bought from', client_deal: 'Bought from (vendor)', sale: 'Customer (if in contacts)', sell_metal: 'Sold / sent to', money_in: 'Received from', money_out: 'Paid to', expense: 'Paid to' } },
+      { name: 'party_id', label: 'Karigar / vendor / person', type: 'party', kinds: ['karigar', 'vendor', 'salesman', 'tenant', 'other'],
+        labels: { issue: 'Karigar', receive: 'Karigar', buy_metal: 'Bought from', client_deal: 'Bought from (vendor)', sale: 'Person (optional)', sell_metal: 'Sold / sent to', money_in: 'Received from', money_out: 'Paid to', expense: 'Paid to' } },
       { name: 'client', label: 'Client name', type: 'text', showFor: ['client_deal', 'sale'], hint: 'who it is for' },
       { name: 'metal', label: 'Metal', type: 'select', default: 'gold', options: [{ value: 'gold', label: 'Gold' }, { value: 'silver', label: 'Silver' }], showFor: METAL_ACTS },
       { name: 'item', label: 'Item / details', type: 'text', labels: { expense: 'Expense for', money_in: 'Details', money_out: 'Details', other: 'Details' } },
@@ -302,7 +302,7 @@ const MODULES = [
     title: 'Contacts',
     singular: 'contact',
     table: 'erp_parties',
-    intro: 'Vendors, karigars, salesmen, retailers and tenants — used in every other screen.',
+    intro: 'Vendors, karigars, salesmen and tenants are offered in the other screens. Leads (customers / retailers) stay only in this list and are not linked anywhere else.',
     orderBy: 'kind ASC, name ASC',
     fields: [
       { name: 'kind', label: 'Type', type: 'select', required: true, options: PARTY_KINDS },
