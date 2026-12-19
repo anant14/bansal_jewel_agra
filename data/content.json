@@ -9,15 +9,15 @@
   ],
 
   "hero": {
-    "eyebrow": "Ninth Generation Jewellery House • Agra • Since 1839",
-    "headingLines": ["Nearly Two Centuries of", "Royal Karigari", "& Uncut Brilliance"],
+    "eyebrow": "Family Jewellery House • Agra • Since 1950",
+    "headingLines": ["{{years}} Years of", "Royal Karigari", "& Uncut Brilliance"],
     "goldLineIndex": 1,
-    "subheading": "Mastering Gold, Diamond and Polki craftsmanship for over 185 years — with our own workshop in Agra and diamond atelier in Surat, serving connoisseurs and leading retailers across North India.",
+    "subheading": "Mastering Gold, Diamond and Polki craftsmanship for {{years}} years — with our own workshop in Agra and diamond atelier in Surat, serving connoisseurs and leading retailers across North India.",
     "primaryCta": { "label": "Explore Heritage Catalogue", "href": "#collections" },
     "secondaryCta": { "label": "Enquire on WhatsApp", "message": "Hello Bansal Jewellers, I'm interested in your collections. Please share details." },
     "stats": [
-      { "value": "185+", "label": "Years of Legacy" },
-      { "value": "9", "label": "Generations" },
+      { "value": "{{years}}", "label": "Years of Legacy" },
+      { "value": "1950", "label": "Established" },
       { "value": "2", "label": "Own Ateliers" }
     ],
     "slides": [
@@ -33,7 +33,7 @@
         "category": "gold",
         "label": "Gold",
         "title": "22KT Gold Temple Jewellery",
-        "tagline": "Hallmarked 916 pure gold, handcrafted by 9th-gen karigars",
+        "tagline": "Hallmarked 916 pure gold, handcrafted by master karigars",
         "badge": "BIS 916 Hallmarked • Solid Gold",
         "image": "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?crop=entropy&cs=srgb&fm=jpg&q=85&w=1600"
       },
@@ -49,8 +49,8 @@
   },
 
   "marquee": [
-    "185+ Years of Heritage",
-    "9 Generations of Trust",
+    "{{years}} Years of Heritage",
+    "Family Trust Since 1950",
     "100% BIS 750 Hallmarked",
     "IGI Certified Diamonds",
     "Agra Workshop",
@@ -82,7 +82,7 @@
         "number": "03",
         "title": "Bespoke Customization",
         "subtitle": "3D CAD to Final Karigari",
-        "description": "Turn your heirloom vision into reality — from sketch to 3D render to a hand-crafted masterpiece with a ninth-generation artisan touch.",
+        "description": "Turn your heirloom vision into reality — from sketch to 3D render to a hand-crafted masterpiece with a master artisan touch.",
         "badge": "Custom Atelier"
       },
       {
@@ -111,8 +111,8 @@
 
   "bespoke": {
     "eyebrow": "The Bespoke Atelier",
-    "heading": "Your vision, our 185 years of karigari",
-    "goldWord": "our 185 years of karigari",
+    "heading": "Your vision, our {{years}} years of karigari",
+    "goldWord": "our {{years}} years of karigari",
     "intro": "From a rough sketch to a 3D CAD render to a hand-finished heirloom — our master artisans in Agra and Surat craft one-of-one pieces for weddings, milestones and legacies. Begin your bespoke journey in three simple steps.",
     "steps": [
       { "number": "01", "title": "Share Your Vision", "detail": "Sketch, reference or just an idea — we listen first." },
@@ -123,18 +123,18 @@
   },
 
   "heritage": {
-    "eyebrow": "Since 1839 • Agra",
+    "eyebrow": "Since 1950 • Agra",
     "heading": "One unbroken promise.",
-    "intro": "For over 185 years, the Bansal family has shaped gold, cut diamonds and set uncut polki in the shadow of the Taj Mahal. Today, the ninth generation carries the same torch — from our workshop in Agra to our atelier in Surat.",
-    "timelineLabel": "Chapter by chapter ◈ 1839 — 2026",
+    "intro": "For {{years}} years, the Bansal family has shaped gold, cut diamonds and set uncut polki in the shadow of the Taj Mahal. Today, the next generation carries the same torch — from our workshop in Agra to our atelier in Surat.",
+    "timelineLabel": "Chapter by chapter ◈ 1950 — {{year}}",
     "milestones": [
       {
-        "era": "1830s — The Genesis",
+        "era": "1950 — The Genesis",
         "title": "Founded in the Historic Heart of Agra",
-        "detail": "Established near the historic jewel bazaars of Agra, crafting bespoke gold ornaments for noble families and patrons of fine Mughal filigree."
+        "detail": "Established in the historic jewel bazaars of Agra, crafting bespoke gold ornaments in the tradition of fine Mughal filigree."
       },
       {
-        "era": "1900s — Imperial Karigari",
+        "era": "Decades of Karigari",
         "title": "Mastering the Art of Polki Jadau",
         "detail": "Pioneered proprietary 24K gold foil setting and meenakari enameling, creating heirlooms passed down through generations of Indian weddings."
       },
@@ -144,9 +144,9 @@
         "detail": "Established state-of-the-art diamond processing in Surat — direct sourcing, laser grading and zero-mark-up fine diamond jewellery."
       },
       {
-        "era": "Today — Ninth Generation Vision",
+        "era": "Today — The Next Generation",
         "title": "200km Wholesale Network & Digital Luxury",
-        "detail": "Led by the ninth generation, modernizing with CAD technology while supplying hallmarked jewellery to retailers across a 200km radius of Agra — and now, to the world."
+        "detail": "Led by the next generation, modernizing with CAD technology while supplying hallmarked jewellery to retailers across a 200km radius of Agra — and now, to the world."
       }
     ]
   },
@@ -171,7 +171,7 @@
     "eyebrow": "Google Business Reviews",
     "ratingValue": "4.9",
     "ratingCount": "74 Verified Reviews",
-    "intro": "Nearly two centuries of relationships, reflected in the words of our bridal families and retail partners on Google.",
+    "intro": "{{years}} years of relationships, reflected in the words of our bridal families and retail partners on Google.",
     "cta": { "label": "Read all reviews on Google" }
   },
 
@@ -189,7 +189,7 @@
   },
 
   "footer": {
-    "blurb": "Nearly Two Centuries of Royal Karigari & Timeless Brilliance. Own manufacturing in Agra & Surat.",
+    "blurb": "{{years}} Years of Royal Karigari & Timeless Brilliance. Own manufacturing in Agra & Surat.",
     "quickLinks": [
       { "label": "Collections", "href": "#collections" },
       { "label": "Our Legacy", "href": "#legacy" },
@@ -203,7 +203,7 @@
       "IGI / GIA / SGL Certified Diamonds",
       "Manufacturing Units: Heritage Gold & Polki Workshop, Agra (UP) • Diamond Atelier, Surat (Gujarat)"
     ],
-    "legalLine": "Bansal Jewellers, Agra ◈ Since 1839",
+    "legalLine": "Bansal Jewellers, Agra ◈ Since 1950",
     "legalLinks": [
       { "label": "Privacy Policy", "href": "/privacy-policy" },
       { "label": "Terms of Service", "href": "/terms-of-service" },

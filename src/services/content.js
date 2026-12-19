@@ -26,6 +26,18 @@ function loadAll() {
   for (const [key, file] of Object.entries(FILES)) {
     next[key] = readJson(file);
   }
+  // "{{years}}" in any text = years since the founding year, "{{year}}" =
+  // this year, so the business's age updates itself every January.
+  const year = Number(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 4));
+  const years = next.brand.founded ? year - Number(next.brand.founded) : '';
+  const fill = (v) => {
+    if (typeof v === 'string') return v.split('{{years}}').join(String(years)).split('{{year}}').join(String(year));
+    if (Array.isArray(v)) return v.map(fill);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]));
+    return v;
+  };
+  for (const key of Object.keys(next)) next[key] = fill(next[key]);
+  next.brand.years = years;
   store = next;
   logger.info('content: data files loaded', {
     products: store.products.length,
