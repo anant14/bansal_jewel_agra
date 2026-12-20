@@ -32,9 +32,9 @@
       {
         "category": "gold",
         "label": "Gold",
-        "title": "22KT Gold Temple Jewellery",
-        "tagline": "Hallmarked 916 pure gold, handcrafted by master karigars",
-        "badge": "BIS 916 Hallmarked • Solid Gold",
+        "title": "18KT Gold Temple Jewellery",
+        "tagline": "BIS hallmarked 18K gold, handcrafted by master karigars",
+        "badge": "BIS 750 Hallmarked • 18K Gold",
         "image": "https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?crop=entropy&cs=srgb&fm=jpg&q=85&w=1600"
       },
       {
@@ -68,7 +68,7 @@
         "number": "01",
         "title": "Certified & Hallmarked",
         "subtitle": "Guaranteed Purity, Laser-Inscribed Diamonds",
-        "description": "Every gram of gold is BIS 916 / 750 certified with a 6-digit HUID. Every solitaire is verified by IGI / GIA laboratories with laser-inscribed certificates.",
+        "description": "Our ready stock is BIS 750 (18K) hallmarked gold with a 6-digit HUID, and diamond jewellery is set in 14K gold. 22K, 14K and 9K gold are made to order. Every solitaire is verified by IGI / GIA laboratories with laser-inscribed certificates.",
         "badge": "BIS HUID Verified"
       },
       {
@@ -199,7 +199,7 @@
     ],
     "trustHeading": "Trust & Compliance",
     "trust": [
-      "100% BIS 916 Hallmarked Gold with HUID",
+      "100% BIS Hallmarked Gold with HUID — 18K ready stock; 22K, 14K & 9K made to order",
       "IGI / GIA / SGL Certified Diamonds",
       "Manufacturing Units: Heritage Gold & Polki Workshop, Agra (UP) • Diamond Atelier, Surat (Gujarat)"
     ],
@@ -214,7 +214,7 @@
   "whatsappQuick": {
     "heading": "How can we help?",
     "pills": [
-      { "label": "Enquire about Gold Rate", "message": "Hello Bansal Jewellers, what is today's gold rate (22K / 24K)?" },
+      { "label": "Enquire about Gold Rate", "message": "Hello Bansal Jewellers, what is today's gold rate (24K / 22K / 18K)?" },
       { "label": "Bridal Appointment", "message": "Hello Bansal Jewellers, I would like to book a bridal jewellery consultation." },
       { "label": "Wholesale / B2B Inquiry", "message": "Hello Bansal Jewellers, I am a retailer interested in wholesale supply." },
       { "label": "Custom Design Request", "message": "Hello Bansal Jewellers, I want to discuss a custom jewellery design." }
