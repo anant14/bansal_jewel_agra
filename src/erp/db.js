@@ -293,6 +293,24 @@ const MIGRATIONS = [
     id: '004_repair_in_main',
     sql: `ALTER TABLE erp_repairs ADD COLUMN in_main TEXT NOT NULL DEFAULT 'no';`,
   },
+  {
+    // Which staff member sold which item, with its gold weight.
+    id: '005_staff_sales',
+    sql: `
+      CREATE TABLE erp_staff_sales (
+        id BIGSERIAL PRIMARY KEY,
+        sale_date DATE NOT NULL,
+        staff_id BIGINT NOT NULL REFERENCES erp_parties(id),
+        item TEXT NOT NULL,
+        weight NUMERIC(12,3) NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        cancelled_at TIMESTAMPTZ,
+        cancel_reason TEXT
+      );
+      CREATE INDEX erp_staff_sales_date_idx ON erp_staff_sales (sale_date DESC);
+    `,
+  },
 ];
 
 async function migrate() {

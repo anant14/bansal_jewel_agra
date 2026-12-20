@@ -100,6 +100,7 @@ const NAV = [
   { href: '/', label: 'Dashboard' },
   { href: '/m/daily', label: 'Daily Activity' },
   { href: '/approvals', label: 'Approval (Salesmen)' },
+  { href: '/m/staff_sales', label: 'Staff Sales' },
   { href: '/m/client_orders', label: 'Client Orders' },
   { href: '/m/factory_orders', label: 'Factory Orders' },
   { href: '/m/repairs', label: 'Repairs' },

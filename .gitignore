@@ -9,3 +9,6 @@ data/whatsapp-inbox.json
 coverage/
 dist/
 .neon
+
+# Owner photo originals (never commit)
+/photos/

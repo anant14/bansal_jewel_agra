@@ -101,9 +101,9 @@
     "goldWord": "Gold, Diamond & Polki",
     "categories": [
       { "id": "all", "label": "All Masterpieces" },
-      { "id": "gold", "label": "22K Gold" },
+      { "id": "gold", "label": "Gold" },
       { "id": "diamond", "label": "Surat Diamonds" },
-      { "id": "polki", "label": "Imperial Polki" }
+      { "id": "polki", "label": "Kundan & Polki" }
     ],
     "footnote": "This is a glimpse of our collection — hundreds of designs await at our Kinari Bazaar showroom.",
     "footnoteCta": { "label": "Request the full catalogue", "message": "Hello Bansal Jewellers, please share your full catalogue on WhatsApp." }
