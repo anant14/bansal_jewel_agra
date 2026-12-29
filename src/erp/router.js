@@ -513,9 +513,12 @@ router.get('/m/:key', async (req, res, next) => {
     const filters = await Promise.all((mod.filters || []).map(async (f) => {
       const field = mod.fields.find((x) => x.name === f.name);
       // distinct: offer every value already used in that column (e.g. item names).
-      const options = f.distinct
-        ? (await db.many(`SELECT DISTINCT ${f.name} AS v FROM ${mod.table} WHERE cancelled_at IS NULL AND ${f.name} IS NOT NULL ORDER BY 1`)).map((r) => ({ value: r.v, label: r.v }))
+      // numeric: sort like numbers (2 before 10); ranges such as 1.5-2 sort by their first number.
+      const sc = scope(mod, 1);
+      let options = f.distinct
+        ? (await db.many(`SELECT DISTINCT ${f.name} AS v FROM ${mod.table} WHERE cancelled_at IS NULL AND ${f.name} IS NOT NULL AND ${f.name}::text <> ''${sc.sql} ORDER BY 1`, sc.params)).map((r) => ({ value: r.v, label: f.numeric ? `${r.v} g` : r.v }))
         : fieldOptions(field, parties);
+      if (f.distinct && f.numeric) options.sort((a, b) => (parseFloat(a.value) || 0) - (parseFloat(b.value) || 0) || String(a.value).localeCompare(String(b.value)));
       return { name: f.name, label: field.label, options, value: req.query[f.name] || '' };
     }));
     res.render('erp/list', {
@@ -525,7 +528,8 @@ router.get('/m/:key', async (req, res, next) => {
       groups: mod.groupBy ? groupRows(mod, rows) : null,
       totals: mod.totals ? mod.totals(rows.filter((r) => !r.cancelled_at)) : [],
       balances: mod.key === 'daily' ? (await ledgerBalances()).filter((b) => Math.abs(b.gold) > 0.0005 || Math.abs(b.silver) > 0.0005) : null,
-      notice: req.query.saved ? 'Saved.' : null,
+      notice: noticeFrom(req),
+      backQs: new URLSearchParams(Object.entries(req.query).filter(([k, v]) => typeof v === 'string' && !['saved', 'deleted'].includes(k))).toString(),
     });
   } catch (err) {
     next(err);
@@ -689,6 +693,27 @@ router.post('/m/:key/:id(\\d+)/cancel', async (req, res, next) => {
     await db.query(`UPDATE ${mod.table} SET cancelled_at = now(), cancel_reason = $1, updated_at = now() WHERE id = $2 AND cancelled_at IS NULL`, [reason, req.params.id]);
     await sec.audit(req, 'cancel', mod.key, Number(req.params.id), { reason });
     res.redirect(`${req.baseUrl}/m/${mod.key}?saved=1`);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Permanent delete for screens that allow it (completed orders, daily
+// entries), on the owner's request. The change log keeps a copy of the row.
+router.post('/m/:key/:id(\\d+)/delete', async (req, res, next) => {
+  try {
+    const mod = byKey[req.params.key];
+    if (!mod || !mod.deletable) return res.status(404).send('Not found');
+    const row = await scopedRow(mod, req.params.id);
+    if (!row) return res.redirect(`${req.baseUrl}/m/${mod.key}`);
+    if (!mod.deletable(row)) return res.status(400).send(`Only completed ${mod.singular}s can be deleted. <a href="javascript:history.back()">Go back</a>`);
+    await db.query(`DELETE FROM ${mod.table} WHERE id = $1`, [row.id]);
+    await sec.audit(req, 'delete', mod.key, Number(row.id), row);
+    // Back to the same filtered list (only ever this screen's own list).
+    const qs = new URLSearchParams(String(req.body.back_qs || ''));
+    qs.delete('saved');
+    qs.set('deleted', '1');
+    res.redirect(`${req.baseUrl}/m/${mod.key}?${qs}`);
   } catch (err) {
     next(err);
   }

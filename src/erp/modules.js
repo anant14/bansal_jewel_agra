@@ -130,6 +130,8 @@ const MODULES = [
       'pay_mode',
     ],
     filters: [{ name: 'activity' }, { name: 'party_id' }, { name: 'metal' }],
+    // Permanent delete, on the owner's request (shown on every entry).
+    deletable: () => true,
     searchable: ['item', 'client', 'note'],
     totals: (rows) => [
       { label: 'Metal bought', value: sumBy(rows, ['buy_metal'], 'weight'), format: 'weight' },
@@ -187,6 +189,8 @@ const MODULES = [
     ],
     columns: ['order_date', 'customer', 'item', 'weight', 'quantity', { label: 'Total wt (g)', value: (r) => orderTotal(r), format: 'weight' }, 'vendor_id', 'status', 'received_date'],
     filters: [{ name: 'status' }],
+    // Permanent delete, offered once the order is delivered.
+    deletable: (r) => r.status === 'received',
     totals: (rows) => [{ label: 'Pending', value: rows.filter((r) => r.status === 'pending').length, format: 'int' }],
   },
   {
@@ -210,7 +214,9 @@ const MODULES = [
       { name: 'note', label: 'Note', type: 'textarea' },
     ],
     columns: ['item', 'weight', 'quantity', { label: 'Total wt (g)', value: (r) => orderTotal(r), format: 'weight' }, 'vendor_id', 'order_date', 'status', 'received_date'],
-    filters: [{ name: 'category' }, { name: 'status' }, { name: 'vendor_id' }],
+    filters: [{ name: 'category' }, { name: 'weight', distinct: true, numeric: true }, { name: 'status' }, { name: 'vendor_id' }],
+    // Permanent delete, offered once the order is received.
+    deletable: (r) => r.status === 'received',
     groupTotals: (rows) => ({ quantity: rows.reduce((a, r) => a + (r.quantity || 0), 0), weight: rows.reduce((a, r) => a + (orderTotal(r) || 0), 0) }),
     totals: (rows) => [
       { label: 'Pending', value: rows.filter((r) => r.status === 'pending').length, format: 'int' },
