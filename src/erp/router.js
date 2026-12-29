@@ -518,6 +518,11 @@ router.get('/m/:key', async (req, res, next) => {
       let options = f.distinct
         ? (await db.many(`SELECT DISTINCT ${f.name} AS v FROM ${mod.table} WHERE cancelled_at IS NULL AND ${f.name} IS NOT NULL AND ${f.name}::text <> ''${sc.sql} ORDER BY 1`, sc.params)).map((r) => ({ value: r.v, label: f.numeric ? `${r.v} g` : r.v }))
         : fieldOptions(field, parties);
+      // usedOnly: list only the options that have entries (e.g. item types with orders).
+      if (f.usedOnly) {
+        const used = new Set((await db.many(`SELECT DISTINCT ${f.name}::text AS v FROM ${mod.table} WHERE cancelled_at IS NULL AND ${f.name} IS NOT NULL${sc.sql}`, sc.params)).map((r) => r.v));
+        options = options.filter((o) => used.has(String(o.value)) || String(req.query[f.name] || '') === String(o.value));
+      }
       if (f.distinct && f.numeric) options.sort((a, b) => (parseFloat(a.value) || 0) - (parseFloat(b.value) || 0) || String(a.value).localeCompare(String(b.value)));
       return { name: f.name, label: field.label, options, value: req.query[f.name] || '' };
     }));

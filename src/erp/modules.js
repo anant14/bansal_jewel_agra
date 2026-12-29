@@ -210,7 +210,7 @@ const MODULES = [
       { name: 'note', label: 'Note', type: 'textarea' },
     ],
     columns: ['item', 'weight', 'quantity', { label: 'Total wt (g)', value: (r) => orderTotal(r), format: 'weight' }, 'vendor_id', 'order_date', 'status', 'received_date'],
-    filters: [{ name: 'category' }, { name: 'weight', distinct: true, numeric: true }, { name: 'status' }, { name: 'vendor_id' }],
+    filters: [{ name: 'category', usedOnly: true }, { name: 'weight', distinct: true, numeric: true }, { name: 'status' }, { name: 'vendor_id' }],
     groupTotals: (rows) => ({ quantity: rows.reduce((a, r) => a + (r.quantity || 0), 0), weight: rows.reduce((a, r) => a + (orderTotal(r) || 0), 0) }),
     totals: (rows) => [
       { label: 'Pending', value: rows.filter((r) => r.status === 'pending').length, format: 'int' },
