@@ -66,13 +66,11 @@
                         <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="admin-linkbtn" type="submit">Restore</button></form>
                       <% } else { %>
                         <a class="admin-table__link" href="<%= base %>/m/<%= mod.key %>/<%= r.id %>">Edit</a>
-                        <% if (mod.deletable && mod.deletable(r)) { %>
-                          <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/delete" data-confirm="Delete this <%= mod.singular %><%= r.item ? ' (' + r.item + ')' : '' %> forever? This cannot be undone.">
-                            <input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="back_qs" value="<%= backQs %>" />
-                            <button class="admin-linkbtn admin-linkbtn--danger" type="submit">Delete</button>
-                          </form>
-                        <% } %>
                       <% } %>
+                      <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/delete" data-confirm="Delete this <%= mod.singular %><% var nm = r.item || r.name || r.customer; %><%= nm ? ' (' + nm + ')' : '' %> forever? This cannot be undone.">
+                        <input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="back_qs" value="<%= backQs %>" />
+                        <button class="admin-linkbtn admin-linkbtn--danger" type="submit">Delete</button>
+                      </form>
                     </td>
                   </tr>
                 <% }); %>
@@ -102,13 +100,11 @@
                       <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/restore"><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="admin-linkbtn" type="submit">Restore</button></form>
                     <% } else { %>
                       <a class="admin-table__link" href="<%= base %>/m/<%= mod.key %>/<%= r.id %>">Edit</a>
-                      <% if (mod.deletable && mod.deletable(r)) { %>
-                        <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/delete" data-confirm="Delete this <%= mod.singular %><%= r.item ? ' (' + r.item + ')' : '' %> forever? This cannot be undone.">
-                          <input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="back_qs" value="<%= backQs %>" />
-                          <button class="admin-linkbtn admin-linkbtn--danger" type="submit">Delete</button>
-                        </form>
-                      <% } %>
                     <% } %>
+                    <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= r.id %>/delete" data-confirm="Delete this <%= mod.singular %><% var nm = r.item || r.name || r.customer; %><%= nm ? ' (' + nm + ')' : '' %> forever? This cannot be undone.">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>" /><input type="hidden" name="back_qs" value="<%= backQs %>" />
+                      <button class="admin-linkbtn admin-linkbtn--danger" type="submit">Delete</button>
+                    </form>
                   </td>
                 </tr>
               <% }); %>

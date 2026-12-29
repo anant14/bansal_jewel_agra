@@ -46,17 +46,22 @@
 
       <% if (row && !row.cancelled_at) { %>
         <div class="admin-card admin-section">
-          <h3>Cancel this entry</h3>
-          <p class="admin-muted">Entries are never deleted — a cancelled entry stays in the records (and the Excel download) with your reason.</p>
+          <h3>Cancel or delete this entry</h3>
+          <p class="admin-muted">Cancel keeps the entry in the records (and the Excel download) with your reason. Delete removes it forever.</p>
           <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row.id %>/cancel" class="admin-form admin-form--inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>" />
             <input type="text" name="reason" placeholder="Reason, e.g. entered twice" required />
             <button type="submit" class="btn btn--ghost">Cancel entry</button>
+          </form>
+          <form method="post" action="<%= base %>/m/<%= mod.key %>/<%= row.id %>/delete" data-confirm="Delete this <%= mod.singular %> forever? This cannot be undone." class="admin-form admin-form--inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <button type="submit" class="btn btn--ghost admin-linkbtn--danger">Delete forever</button>
           </form>
         </div>
       <% } %>
     </main>
   </div>
   <script src="/js/erp-form.js?v=<%= assetVersion %>" defer></script>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>

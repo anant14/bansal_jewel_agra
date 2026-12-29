@@ -698,16 +698,21 @@ router.post('/m/:key/:id(\\d+)/cancel', async (req, res, next) => {
   }
 });
 
-// Permanent delete for screens that allow it (completed orders, daily
-// entries), on the owner's request. The change log keeps a copy of the row.
+// Permanent delete from any list, on the owner's request. The change log
+// keeps a copy of the row.
 router.post('/m/:key/:id(\\d+)/delete', async (req, res, next) => {
   try {
     const mod = byKey[req.params.key];
-    if (!mod || !mod.deletable) return res.status(404).send('Not found');
+    if (!mod) return res.status(404).send('Not found');
     const row = await scopedRow(mod, req.params.id);
     if (!row) return res.redirect(`${req.baseUrl}/m/${mod.key}`);
-    if (!mod.deletable(row)) return res.status(400).send(`Only completed ${mod.singular}s can be deleted. <a href="javascript:history.back()">Go back</a>`);
-    await db.query(`DELETE FROM ${mod.table} WHERE id = $1`, [row.id]);
+    try {
+      await db.query(`DELETE FROM ${mod.table} WHERE id = $1`, [row.id]);
+    } catch (err) {
+      // A contact still used by other entries can't be removed.
+      if (err.code === '23503') return res.status(400).send(`This ${mod.singular} is still used in other entries (orders, daily activity, approvals …), so it can't be deleted. Delete or change those entries first, or cancel it instead. <a href="javascript:history.back()">Go back</a>`);
+      throw err;
+    }
     await sec.audit(req, 'delete', mod.key, Number(row.id), row);
     // Back to the same filtered list (only ever this screen's own list).
     const qs = new URLSearchParams(String(req.body.back_qs || ''));
