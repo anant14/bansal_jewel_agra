@@ -18,6 +18,14 @@
       </div>
       <button type="submit" class="btn btn--gold btn--block">Sign in</button>
     </form>
+    <% if (typeof hasPasskeys !== 'undefined' && hasPasskeys) { %>
+      <div class="erp-passkey">
+        <p class="erp-passkey__or">or</p>
+        <button type="button" class="btn btn--ghost btn--block" data-passkey-auth data-mode="login" data-csrf="<%= csrf %>" data-base="<%= base %>">🙂 Log in with face / fingerprint</button>
+        <p class="admin-login-card__error erp-passkey__msg" hidden></p>
+      </div>
+      <script src="/js/erp-passkey.js?v=<%= assetVersion %>" defer></script>
+    <% } %>
   </div>
 </body>
 </html>

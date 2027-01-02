@@ -121,3 +121,9 @@ body.erp-light .brand__crest span { color: #8E6827; }
 .erp-bulk__table input { width: 100%; min-width: 90px; padding: 6px 8px; }
 .erp-bulk__table td.num input { text-align: right; max-width: 150px; }
 .erp-bulk__n { width: 32px; color: var(--text-dim); }
+
+/* Face / fingerprint (passkey) login */
+.erp-passkey { margin-top: 18px; }
+.erp-passkey__or { text-align: center; color: var(--text-dim); margin: 0 0 10px; font-size: 13px; }
+.erp-passkey__msg { margin-top: 10px; }
+.erp-passkey__list { margin: 10px 0 18px; max-width: 640px; }

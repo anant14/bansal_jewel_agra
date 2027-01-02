@@ -28,6 +28,36 @@
       </div>
 
       <div class="admin-card admin-section">
+        <h3>Face / fingerprint login</h3>
+        <p class="admin-muted">Log in and unlock Stock with your phone or laptop's own face unlock (Face ID, Android face unlock, Windows Hello) or fingerprint. Your face stays on the device; the ERP only receives a signed “yes”. Password + authenticator code keep working as before.</p>
+        <% if (passkeys && passkeys.length) { %>
+          <table class="admin-table erp-passkey__list">
+            <thead><tr><th>Device</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+            <tbody>
+              <% passkeys.forEach(function (p) { %>
+                <tr>
+                  <td><%= p.name %></td><td><%= fmt.time(p.created_at) %></td><td><%= p.last_used_at ? fmt.time(p.last_used_at) : 'never' %></td>
+                  <td class="erp-row-actions"><form method="post" action="<%= base %>/settings/passkeys/<%= p.id %>/delete" data-confirm="Remove <%= p.name %>? It will no longer be able to log in with face / fingerprint."><input type="hidden" name="_csrf" value="<%= csrf %>" /><button class="admin-linkbtn admin-linkbtn--danger" type="submit">Remove</button></form></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } else { %>
+          <p>No device added yet.</p>
+        <% } %>
+        <form class="admin-form" autocomplete="off" data-passkey-register data-csrf="<%= csrf %>" data-base="<%= base %>">
+          <p><strong>Add this device</strong> — do this on each phone / laptop you want to use.</p>
+          <div class="admin-rate-grid">
+            <div class="admin-form__row"><label>Device name</label><input type="text" name="name" maxlength="60" placeholder="e.g. My iPhone, Shop laptop" required /></div>
+            <div class="admin-form__row"><label>Current password</label><input type="password" name="current" required /></div>
+            <div class="admin-form__row"><label>Authenticator code</label><input type="text" name="code" inputmode="numeric" required /></div>
+          </div>
+          <button type="submit" class="btn btn--gold">Add this device</button>
+          <p class="admin-warning erp-passkey__msg" hidden></p>
+        </form>
+      </div>
+
+      <div class="admin-card admin-section">
         <h3>Change password</h3>
         <form method="post" action="<%= base %>/settings/password" class="admin-form" autocomplete="off">
           <input type="hidden" name="_csrf" value="<%= csrf %>" />
@@ -61,5 +91,7 @@
       </div>
     </main>
   </div>
+  <script src="/js/erp-passkey.js?v=<%= assetVersion %>" defer></script>
+  <script src="/js/erp-actions.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>

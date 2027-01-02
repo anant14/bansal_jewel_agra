@@ -13,6 +13,7 @@ const db = require('./db');
 const sec = require('./security');
 const { MODULES, byKey, PARTY_KINDS, num } = require('./modules');
 const { buildWorkbook } = require('./xlsx');
+const passkeys = require('./passkeys');
 
 const router = express.Router();
 
@@ -123,7 +124,7 @@ router.get('/login', async (req, res, next) => {
   try {
     if (isAuthed(req)) return res.redirect(`${req.baseUrl}/`);
     if (!(await authRow())) return res.redirect(`${req.baseUrl}/setup`);
-    res.render('erp/login', { page: { title: 'ERP' }, error: null, needsSetup: false });
+    res.render('erp/login', { page: { title: 'ERP' }, error: null, needsSetup: false, hasPasskeys: (await passkeys.count()) > 0 });
   } catch (err) {
     next(err);
   }
@@ -240,9 +241,95 @@ router.post('/setup/confirm', authLimiter, async (req, res, next) => {
   }
 });
 
+/* ─────────── face / fingerprint (passkey) login and stock unlock ─────────── */
+
+// JSON answers for the passkey buttons (they run in the page, not as forms).
+const jsonFail = (res, status, error) => res.status(status).json({ ok: false, error });
+
+router.post('/passkey/auth/options', authLimiter, async (req, res, next) => {
+  try {
+    if (!(await passkeys.count())) return jsonFail(res, 400, 'No face / fingerprint login is set up yet. Add this device under Settings first.');
+    res.json({ ok: true, options: await passkeys.authenticationOptions(req) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// mode "login" signs in; mode "stock" (already logged in) opens the stock lock.
+router.post('/passkey/auth/verify', authLimiter, async (req, res, next) => {
+  const mode = req.body.mode === 'stock' ? 'stock' : 'login';
+  try {
+    if (mode === 'stock' && !isAuthed(req)) return jsonFail(res, 401, 'Please log in first.');
+    let pk;
+    try {
+      pk = await passkeys.verifyAuthentication(req, req.body.response);
+    } catch (err) {
+      await sec.audit(req, mode === 'stock' ? 'stock_unlock_failed' : 'login_failed', null, null, { why: 'passkey', detail: String(err.message).slice(0, 200) });
+      return jsonFail(res, 401, err.message || 'Face / fingerprint check failed.');
+    }
+    if (mode === 'stock') {
+      const back = String(req.body.back || '/stock');
+      req.session.stockUnlockedAt = Date.now();
+      await sec.audit(req, 'stock_unlocked', null, null, { method: 'passkey', device: pk.name });
+      return req.session.save((err) => (err ? next(err) : res.json({ ok: true, redirect: req.baseUrl + (STOCK_PATHS.test(back) ? back : '/stock') })));
+    }
+    req.session.regenerate(async (err) => {
+      if (err) return next(err);
+      req.session.erpAuthed = true;
+      req.session.erpAuthAt = Date.now();
+      await db.query('UPDATE erp_auth SET last_login_at = now() WHERE id = 1');
+      await sec.audit(req, 'login', null, null, { method: 'passkey', device: pk.name });
+      req.session.save((e) => (e ? next(e) : res.json({ ok: true, redirect: `${req.baseUrl}/` })));
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /* ───────────────── everything below needs a login ───────────────── */
 
 router.use(requireAuth);
+
+// Adding a device needs the password and a fresh authenticator code, so a
+// left-open session can't quietly add someone else's face.
+router.post('/passkey/register/options', authLimiter, async (req, res, next) => {
+  try {
+    const why = await confirmIdentity(req);
+    if (why) {
+      await sec.audit(req, 'passkey_add_failed', null, null, { why });
+      return jsonFail(res, 401, why);
+    }
+    res.json({ ok: true, options: await passkeys.registrationOptions(req) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/passkey/register/verify', async (req, res, next) => {
+  try {
+    const name = String(req.body.name || '').trim().slice(0, 60) || 'My device';
+    let row;
+    try {
+      row = await passkeys.verifyRegistration(req, req.body.response, name);
+    } catch (err) {
+      return jsonFail(res, 400, err.code === '23505' ? 'This device is already added.' : err.message || 'Could not add this device.');
+    }
+    await sec.audit(req, 'passkey_added', 'passkey', Number(row.id), { name: row.name });
+    res.json({ ok: true, redirect: `${req.baseUrl}/settings?saved=1` });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/settings/passkeys/:id(\\d+)/delete', async (req, res, next) => {
+  try {
+    const row = await db.one('DELETE FROM erp_passkeys WHERE id = $1 RETURNING id, name', [req.params.id]);
+    if (row) await sec.audit(req, 'passkey_removed', 'passkey', Number(row.id), { name: row.name });
+    res.redirect(`${req.baseUrl}/settings?saved=1`);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /* ─────────── stock lock: a fresh authenticator code to open ─────────── */
 
@@ -265,7 +352,7 @@ router.post('/stock-unlock', authLimiter, async (req, res, next) => {
     // The same code used to log in a moment ago is accepted; older ones are not.
     if (counter === null || counter < Number(auth.totp_last_counter)) {
       await sec.audit(req, 'stock_unlock_failed');
-      return res.status(401).render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: target, error: 'That code did not match. Use the newest code from the app.' });
+      return res.status(401).render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: target, error: 'That code did not match. Use the newest code from the app.', hasPasskeys: (await passkeys.count()) > 0 });
     }
     await db.query('UPDATE erp_auth SET totp_last_counter = GREATEST(totp_last_counter, $1) WHERE id = 1', [counter]);
     req.session.stockUnlockedAt = Date.now();
@@ -282,10 +369,14 @@ router.post('/stock-lock', (req, res) => {
   res.redirect(`${req.baseUrl}/`);
 });
 
-router.use((req, res, next) => {
+router.use(async (req, res, next) => {
   if (!STOCK_PATHS.test(req.path) || stockUnlocked(req)) return next();
   if (req.method !== 'GET') return res.redirect(`${req.baseUrl}/stock`);
-  res.render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: req.originalUrl.slice(req.baseUrl.length), error: null });
+  try {
+    res.render('erp/stock-lock', { page: { title: 'Stock locked — ERP' }, back: req.originalUrl.slice(req.baseUrl.length), error: null, hasPasskeys: (await passkeys.count()) > 0 });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.use((req, res, next) => {
@@ -977,9 +1068,9 @@ router.post('/stock/:id(\\d+)/edit', async (req, res, next) => {
 
 router.get('/settings', async (req, res, next) => {
   try {
-    const [tally, auth] = await Promise.all([db.one(`SELECT value FROM erp_settings WHERE key = 'tally_url'`), authRow()]);
+    const [tally, auth, keys] = await Promise.all([db.one(`SELECT value FROM erp_settings WHERE key = 'tally_url'`), authRow(), passkeys.list()]);
     res.render('erp/settings', {
-      page: { title: 'Settings — ERP' }, tallyUrl: tally ? tally.value : '', recoveryLeft: (auth.recovery_hashes || []).length,
+      page: { title: 'Settings — ERP' }, tallyUrl: tally ? tally.value : '', recoveryLeft: (auth.recovery_hashes || []).length, passkeys: keys,
       notice: req.query.saved ? 'Saved.' : null, error: req.query.error || null, codes: null,
     });
   } catch (err) {
@@ -1033,7 +1124,7 @@ router.post('/settings/recovery', async (req, res, next) => {
     await db.query('UPDATE erp_auth SET recovery_hashes = $1 WHERE id = 1', [JSON.stringify(await sec.hashRecoveryCodes(codes))]);
     await sec.audit(req, 'recovery_codes_regenerated');
     const tally = await db.one(`SELECT value FROM erp_settings WHERE key = 'tally_url'`);
-    res.render('erp/settings', { page: { title: 'Settings — ERP' }, tallyUrl: tally ? tally.value : '', recoveryLeft: codes.length, notice: null, error: null, codes });
+    res.render('erp/settings', { page: { title: 'Settings — ERP' }, tallyUrl: tally ? tally.value : '', recoveryLeft: codes.length, passkeys: await passkeys.list(), notice: null, error: null, codes });
   } catch (err) {
     next(err);
   }

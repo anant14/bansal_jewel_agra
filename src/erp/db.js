@@ -311,6 +311,24 @@ const MIGRATIONS = [
       CREATE INDEX erp_staff_sales_date_idx ON erp_staff_sales (sale_date DESC);
     `,
   },
+  {
+    // Passkeys: log in / unlock stock with the device's face or fingerprint
+    // unlock (Face ID, Android face unlock, Windows Hello). Only the public
+    // key is stored; the face never leaves the device.
+    id: '006_passkeys',
+    sql: `
+      CREATE TABLE erp_passkeys (
+        id BIGSERIAL PRIMARY KEY,
+        credential_id TEXT NOT NULL UNIQUE,
+        public_key TEXT NOT NULL,
+        counter BIGINT NOT NULL DEFAULT 0,
+        transports JSONB NOT NULL DEFAULT '[]',
+        name TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_used_at TIMESTAMPTZ
+      );
+    `,
+  },
 ];
 
 async function migrate() {

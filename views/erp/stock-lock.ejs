@@ -7,7 +7,7 @@
     <main class="admin-main">
       <div class="admin-card admin-section erp-setup">
         <h1>🔒 Stock is locked</h1>
-        <p class="admin-muted">Stock, box weights, the item list and the Excel download need the code from your authenticator app again. They lock again after 10 minutes.</p>
+        <p class="admin-muted">Stock, box weights, the item list and the Excel download need the code from your authenticator app (or your face / fingerprint) again. They lock again after 10 minutes.</p>
         <% if (error) { %><p class="admin-login-card__error"><%= error %></p><% } %>
         <form method="post" action="<%= base %>/stock-unlock" class="admin-form" autocomplete="off">
           <input type="hidden" name="_csrf" value="<%= csrf %>" />
@@ -18,8 +18,16 @@
           </div>
           <button type="submit" class="btn btn--gold">Unlock</button>
         </form>
+        <% if (typeof hasPasskeys !== 'undefined' && hasPasskeys) { %>
+          <div class="erp-passkey">
+            <p class="erp-passkey__or">or</p>
+            <button type="button" class="btn btn--gold" data-passkey-auth data-mode="stock" data-back="<%= back %>" data-csrf="<%= csrf %>" data-base="<%= base %>">🙂 Unlock with face / fingerprint</button>
+            <p class="admin-login-card__error erp-passkey__msg" hidden></p>
+          </div>
+        <% } %>
       </div>
     </main>
   </div>
+  <script src="/js/erp-passkey.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>
