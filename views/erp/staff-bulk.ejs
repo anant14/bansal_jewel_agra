@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><%- include('_head') %></head>
+<body class="erp-light">
+  <div class="admin-shell">
+    <%- include('_sidebar') %>
+    <main class="admin-main">
+      <div class="admin-header">
+        <p class="admin-breadcrumb"><a href="<%= base %>/m/<%= mod.key %>"><%= mod.title %></a> /</p>
+        <h1>Add staff sales</h1>
+        <p class="admin-header__sub">Choose the date and staff member once, then enter every item they sold with its gold weight. Empty lines are skipped.</p>
+      </div>
+      <% if (errors.length) { %><div class="admin-warning"><% errors.forEach(function (e) { %><div><%= e %></div><% }); %></div><% } %>
+
+      <div class="admin-card admin-section">
+        <form method="post" action="<%= base %>/m/<%= mod.key %>/new" class="admin-form erp-bulk" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= csrf %>" />
+          <div class="admin-rate-grid">
+            <div class="admin-form__row">
+              <label>Date *</label>
+              <input type="date" name="sale_date" value="<%= String(values.sale_date || '').slice(0, 10) %>" required />
+            </div>
+            <div class="admin-form__row">
+              <label>Staff *</label>
+              <select name="staff_id" required>
+                <option value="">—</option>
+                <% staff.forEach(function (o) { %><option value="<%= o.value %>" <%= String(values.staff_id) === String(o.value) ? 'selected' : '' %>><%= o.label %></option><% }); %>
+              </select>
+              <a class="erp-small admin-table__link" href="<%= base %>/m/parties/new?kind=staff">+ new staff</a>
+            </div>
+          </div>
+
+          <table class="admin-table erp-bulk__table">
+            <thead><tr><th class="num">#</th><th>Item name</th><th class="num">Gold weight (g)</th><th></th></tr></thead>
+            <tbody>
+              <% lines.forEach(function (l, i) { %>
+                <tr class="erp-bulk__line">
+                  <td class="num erp-bulk__n"><%= i + 1 %></td>
+                  <td><input type="text" name="item" value="<%= l.item %>" placeholder="e.g. Ladies ring" /></td>
+                  <td class="num"><input type="number" name="weight" value="<%= l.weight %>" step="0.001" min="0" inputmode="decimal" /></td>
+                  <td><button type="button" class="admin-linkbtn admin-linkbtn--danger erp-bulk__remove" title="Remove this line">✕</button></td>
+                </tr>
+              <% }); %>
+            </tbody>
+            <tfoot><tr><td></td><td><strong><span class="erp-bulk__count">0</span> items</strong></td><td class="num"><strong><span class="erp-bulk__total">0.000</span> g</strong></td><td></td></tr></tfoot>
+          </table>
+          <p><button type="button" class="btn btn--ghost erp-bulk__more">+ Add more lines</button></p>
+
+          <div class="erp-actions">
+            <button type="submit" class="btn btn--gold">Save all</button>
+            <a class="btn btn--ghost" href="<%= base %>/m/<%= mod.key %>">Back</a>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script src="/js/erp-staff-bulk.js?v=<%= assetVersion %>" defer></script>
+</body>
+</html>

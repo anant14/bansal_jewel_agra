@@ -472,7 +472,7 @@ router.post('/approvals/delete-all', async (req, res, next) => {
 });
 
 function noticeFrom(req) {
-  if (req.query.saved) return 'Saved.';
+  if (req.query.saved) return /^\d+$/.test(req.query.saved) && req.query.saved !== '1' ? `Saved ${req.query.saved} entries.` : 'Saved.';
   if (req.query.deleted) return /^\d+$/.test(req.query.deleted) && req.query.deleted !== '1' ? `Deleted ${req.query.deleted} entries.` : 'Deleted.';
   return null;
 }
@@ -613,6 +613,80 @@ async function renderForm(req, res, mod, { row, values, errors }) {
     partyKinds: PARTY_KINDS,
   });
 }
+
+/* ─────────────── staff sales: many items in one go ─────────────── */
+
+// Pick the date and staff member once, then type as many item + weight
+// lines as needed. Each line is saved as its own sale (edit one by one later).
+const arr = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]).map((x) => String(x).trim());
+
+async function renderStaffBulk(req, res, { values, lines, errors }) {
+  const parties = await partiesMap();
+  const mod = byKey.staff_sales;
+  const blank = Array.from({ length: Math.max(0, 8 - lines.length) }, () => ({ item: '', weight: '' }));
+  res.status(errors.length ? 400 : 200).render('erp/staff-bulk', {
+    page: { title: 'Add staff sales — ERP' },
+    mod, values, errors, lines: [...lines, ...blank],
+    staff: fieldOptions(mod.fields.find((f) => f.name === 'staff_id'), parties),
+  });
+}
+
+router.get('/m/staff_sales/new', async (req, res, next) => {
+  try {
+    const sid = /^\d+$/.test(String(req.query.staff_id || '')) ? req.query.staff_id : '';
+    await renderStaffBulk(req, res, { values: { sale_date: todayIST(), staff_id: sid }, lines: [], errors: [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/m/staff_sales/new', async (req, res, next) => {
+  try {
+    const mod = byKey.staff_sales;
+    const values = { sale_date: String(req.body.sale_date || '').trim(), staff_id: String(req.body.staff_id || '').trim() };
+    const items = arr(req.body.item);
+    const weights = arr(req.body.weight);
+    const lines = [];
+    const errors = [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.sale_date)) errors.push('Date is required.');
+    const staffOk = /^\d+$/.test(values.staff_id) && (await db.one(`SELECT id FROM erp_parties WHERE id = $1 AND kind = 'staff'`, [values.staff_id]));
+    if (!staffOk) errors.push('Choose the staff member.');
+    for (let i = 0; i < Math.max(items.length, weights.length); i++) {
+      const item = (items[i] || '').slice(0, 2000);
+      const w = weights[i] || '';
+      if (!item && !w) continue;
+      lines.push({ item, weight: weights[i] || '' });
+      if (!item) errors.push(`Line ${lines.length}: item name is missing.`);
+      if (!w) errors.push(`Line ${lines.length}: weight is missing.`);
+      else if (!/^\d*\.?\d+$/.test(w)) errors.push(`Line ${lines.length}: weight must be a number like 3.25 (use a dot, not a comma).`);
+    }
+    if (!lines.length) errors.push('Enter at least one item with its weight.');
+    if (errors.length) return renderStaffBulk(req, res, { values, lines, errors });
+
+    const client = await db.pool.connect();
+    const ids = [];
+    try {
+      await client.query('BEGIN');
+      for (const l of lines) {
+        const r = await client.query(
+          'INSERT INTO erp_staff_sales (sale_date, staff_id, item, weight) VALUES ($1, $2, $3, $4) RETURNING id',
+          [values.sale_date, Number(values.staff_id), l.item, Number(l.weight)]
+        );
+        ids.push(Number(r.rows[0].id));
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+    await sec.audit(req, 'create', mod.key, ids[0], { sale_date: values.sale_date, staff_id: Number(values.staff_id), count: ids.length, ids, lines });
+    res.redirect(`${req.baseUrl}/m/staff_sales?saved=${ids.length}&staff_id=${values.staff_id}&from=${values.sale_date}&to=${values.sale_date}`);
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/m/:key/new', async (req, res, next) => {
   try {
